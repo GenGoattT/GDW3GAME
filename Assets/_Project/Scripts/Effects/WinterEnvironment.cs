@@ -20,6 +20,7 @@ namespace Project.Effects
 
         [Header("Camera")]
         [SerializeField] private bool applyCameraBackground = true;
+        [SerializeField] private bool keepSkybox = true;
         [SerializeField] private Camera targetCamera;
 
         [Header("Sun")]
@@ -56,8 +57,15 @@ namespace Project.Effects
                 Camera cam = targetCamera != null ? targetCamera : Camera.main;
                 if (cam != null)
                 {
-                    cam.clearFlags = CameraClearFlags.SolidColor;
-                    cam.backgroundColor = fogColor;
+                    if (keepSkybox && RenderSettings.skybox != null)
+                    {
+                        cam.clearFlags = CameraClearFlags.Skybox;
+                    }
+                    else
+                    {
+                        cam.clearFlags = CameraClearFlags.SolidColor;
+                        cam.backgroundColor = fogColor;
+                    }
                 }
             }
 

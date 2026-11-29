@@ -12,11 +12,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5e1a7c3b9d2f4e6a8b0c1d2e3f405a62, type: 3}
   m_Name: Seq_ArenaLocked
   m_EditorClassIdentifier: 
-  priority: 2
-  interruptible: 0
+  priority: 1
+  interruptible: 1
   lines:
   - speaker: {fileID: 11400000, guid: e9201bf67e30d9b7e5821ece7dd48fc0, type: 2}
-    text: "You're locked in. Keep moving and shoot."
-    voice: {fileID: 8300000, guid: 00110123e7ee444676b664fbeb795384, type: 3}
-    pauseBefore: 0
+    text: They locked you in. Good.
+    voice: {fileID: 0}
+    pauseBefore: 0.25
+    holdOverride: 0
+  - speaker: {fileID: 11400000, guid: e9201bf67e30d9b7e5821ece7dd48fc0, type: 2}
+    text: Mix your fire. Never stop moving.
+    voice: {fileID: 0}
+    pauseBefore: 0.1
     holdOverride: 0

@@ -16,7 +16,7 @@ MonoBehaviour:
   interruptible: 1
   lines:
   - speaker: {fileID: 11400000, guid: e9201bf67e30d9b7e5821ece7dd48fc0, type: 2}
-    text: "Every weapon has a second function. Right click."
-    voice: {fileID: 8300000, guid: 153ff4e251250e42b4e2940845028044, type: 3}
-    pauseBefore: 0
+    text: Every weapon has a second function. Right click.
+    voice: {fileID: 0}
+    pauseBefore: 0.25
     holdOverride: 0

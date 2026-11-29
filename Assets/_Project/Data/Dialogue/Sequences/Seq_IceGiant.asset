@@ -12,16 +12,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5e1a7c3b9d2f4e6a8b0c1d2e3f405a62, type: 3}
   m_Name: Seq_IceGiant
   m_EditorClassIdentifier: 
-  priority: 2
+  priority: 1
   interruptible: 1
   lines:
   - speaker: {fileID: 11400000, guid: e9201bf67e30d9b7e5821ece7dd48fc0, type: 2}
-    text: "Jotunn on the high ground. An Ice Giant."
-    voice: {fileID: 8300000, guid: 2bd17270349b09ce255b0623e68e8260, type: 3}
-    pauseBefore: 0
+    text: Jotunn. A frost giant. A real piece of divinity.
+    voice: {fileID: 0}
+    pauseBefore: 0.25
     holdOverride: 0
   - speaker: {fileID: 11400000, guid: e9201bf67e30d9b7e5821ece7dd48fc0, type: 2}
-    text: "It throws ice. Climb the walls and get close."
-    voice: {fileID: 8300000, guid: c4efa2a846aa005413ee93222c7f60f4, type: 3}
-    pauseBefore: 0
+    text: It throws ice from range and swings when you're close. Use the stones.
+      Never stand still.
+    voice: {fileID: 0}
+    pauseBefore: 0.1
     holdOverride: 0

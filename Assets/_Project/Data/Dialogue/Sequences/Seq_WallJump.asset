@@ -16,7 +16,12 @@ MonoBehaviour:
   interruptible: 1
   lines:
   - speaker: {fileID: 11400000, guid: e9201bf67e30d9b7e5821ece7dd48fc0, type: 2}
-    text: "Jump into a wall, then jump again. Climb."
-    voice: {fileID: 8300000, guid: 8c842a167a4fe5bf7de4078def75ee53, type: 3}
-    pauseBefore: 0
+    text: Dead end. Not really.
+    voice: {fileID: 0}
+    pauseBefore: 0.25
+    holdOverride: 0
+  - speaker: {fileID: 11400000, guid: e9201bf67e30d9b7e5821ece7dd48fc0, type: 2}
+    text: Jump into the ice, then jump again. Climb.
+    voice: {fileID: 0}
+    pauseBefore: 0.1
     holdOverride: 0

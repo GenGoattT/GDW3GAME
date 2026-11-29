@@ -16,12 +16,12 @@ MonoBehaviour:
   interruptible: 1
   lines:
   - speaker: {fileID: 11400000, guid: e9201bf67e30d9b7e5821ece7dd48fc0, type: 2}
-    text: "Giant down. That's real power."
-    voice: {fileID: 8300000, guid: f4e9b8455d16e26b552468c4668335a4, type: 3}
-    pauseBefore: 0.2
+    text: Giant down. That's real power.
+    voice: {fileID: 0}
+    pauseBefore: 0.25
     holdOverride: 0
   - speaker: {fileID: 11400000, guid: e9201bf67e30d9b7e5821ece7dd48fc0, type: 2}
-    text: "Dash across the gap at the top of your jump."
-    voice: {fileID: 8300000, guid: 00ae1304d3cc1dbe1fd1dd228ab8c643, type: 3}
-    pauseBefore: 0
+    text: The temple is open. Go.
+    voice: {fileID: 0}
+    pauseBefore: 0.1
     holdOverride: 0

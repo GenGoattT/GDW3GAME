@@ -16,7 +16,7 @@ MonoBehaviour:
   interruptible: 1
   lines:
   - speaker: {fileID: 11400000, guid: e9201bf67e30d9b7e5821ece7dd48fc0, type: 2}
-    text: "Good. Barrier's down."
-    voice: {fileID: 8300000, guid: d6fbf11debe863fbca3d7473a8684e19, type: 3}
-    pauseBefore: 0
+    text: Clean. Momentum is everything down here.
+    voice: {fileID: 0}
+    pauseBefore: 0.25
     holdOverride: 0

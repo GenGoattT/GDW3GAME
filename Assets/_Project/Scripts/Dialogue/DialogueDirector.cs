@@ -23,6 +23,7 @@ namespace Project.Dialogue
         [SerializeField] private MonoBehaviour viewBehaviour;
         [SerializeField] private AudioSource voiceSource;
         [SerializeField] private AudioSource blipSource;
+        [SerializeField] private bool useRecordedVoice = false;
 
         [Header("Pacing")]
         [SerializeField] private float revealCharsPerSecond = 70f;
@@ -45,6 +46,7 @@ namespace Project.Dialogue
         private Request current;
         private Coroutine runner;
         private bool skipRequested;
+        private int lastBabble = -1;
 
         public bool IsBusy => current != null;
         public DialogueSequence Current => current?.sequence;
@@ -239,7 +241,8 @@ namespace Project.Dialogue
             view.ShowLine(line, reveal);
             LineStarted?.Invoke(line);
 
-            if (line.voice != null) voiceSource.PlayOneShot(line.voice);
+            bool hasVoice = useRecordedVoice && line.voice != null;
+            if (hasVoice) voiceSource.PlayOneShot(line.voice);
 
             int lastBlipAt = 0;
             float elapsed = 0f;
@@ -253,8 +256,8 @@ namespace Project.Dialogue
                     else break;
                 }
 
-                if (owner.wrapUp && line.voice == null && elapsed >= reveal + minimumHold * 0.5f) break;
-                if (line.voice == null) lastBlipAt = TickBlips(line.speaker, lastBlipAt);
+                if (owner.wrapUp && !hasVoice && elapsed >= reveal + minimumHold * 0.5f) break;
+                if (!hasVoice) lastBlipAt = TickBlips(line.speaker, text, lastBlipAt);
 
                 elapsed += Time.unscaledDeltaTime;
                 yield return null;
@@ -266,21 +269,35 @@ namespace Project.Dialogue
         private float HoldTimeFor(DialogueLine line, string text)
         {
             if (line.holdOverride > 0f) return line.holdOverride;
-            if (line.voice != null) return line.voice.length + lingerAfterLine;
+            if (useRecordedVoice && line.voice != null) return line.voice.length + lingerAfterLine;
 
             float reading = text.Length / Mathf.Max(1f, readingCharsPerSecond);
             return Mathf.Max(minimumHold, reading) + lingerAfterLine;
         }
 
-        private int TickBlips(DialogueSpeaker speaker, int lastBlipAt)
+        private int TickBlips(DialogueSpeaker speaker, string text, int lastBlipAt)
         {
-            if (speaker == null || speaker.Blip == null) return lastBlipAt;
+            if (speaker == null) return lastBlipAt;
+            if (speaker.Blip == null && !speaker.UsesBabble) return lastBlipAt;
 
             int shown = view.VisibleCharacters;
             if (shown - lastBlipAt < speaker.CharactersPerBlip) return lastBlipAt;
 
+            if (speaker.Blip != null)
+            {
+                blipSource.pitch = UnityEngine.Random.Range(speaker.BlipPitch.x, speaker.BlipPitch.y);
+                blipSource.PlayOneShot(speaker.Blip);
+                return shown;
+            }
+
+            int index = Mathf.Clamp(shown - 1, 0, Mathf.Max(0, text.Length - 1));
+            if (text.Length == 0 || !char.IsLetterOrDigit(text[index])) return shown;
+
+            AudioClip syllable = DialogueBabble.Pick(speaker.BabbleClips, ref lastBabble);
+            if (syllable == null) return shown;
+
             blipSource.pitch = UnityEngine.Random.Range(speaker.BlipPitch.x, speaker.BlipPitch.y);
-            blipSource.PlayOneShot(speaker.Blip);
+            blipSource.PlayOneShot(syllable, speaker.BabbleVolume);
             return shown;
         }
 

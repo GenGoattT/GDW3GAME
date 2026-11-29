@@ -16,7 +16,7 @@ MonoBehaviour:
   interruptible: 1
   lines:
   - speaker: {fileID: 11400000, guid: e9201bf67e30d9b7e5821ece7dd48fc0, type: 2}
-    text: "Steep slope. Hold crouch while moving to slide."
-    voice: {fileID: 8300000, guid: 6f6b8dcbea13aff4dbe29f62fe8590c7, type: 3}
-    pauseBefore: 0
+    text: Low timber ahead. Hold Ctrl while moving to slide under.
+    voice: {fileID: 0}
+    pauseBefore: 0.25
     holdOverride: 0

@@ -16,7 +16,7 @@ MonoBehaviour:
   interruptible: 1
   lines:
   - speaker: {fileID: 11400000, guid: e9201bf67e30d9b7e5821ece7dd48fc0, type: 2}
-    text: "Gleipnir's unsealed. Switch to it."
-    voice: {fileID: 8300000, guid: 2a69d14c5a2399124610f7e75bdc7718, type: 3}
-    pauseBefore: 0
+    text: Gleipnir's unsealed. Press 2 to switch to it.
+    voice: {fileID: 0}
+    pauseBefore: 0.25
     holdOverride: 0

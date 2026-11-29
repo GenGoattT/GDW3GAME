@@ -12,11 +12,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5e1a7c3b9d2f4e6a8b0c1d2e3f405a62, type: 3}
   m_Name: Seq_Gap
   m_EditorClassIdentifier: 
-  priority: 0
+  priority: 1
   interruptible: 1
   lines:
   - speaker: {fileID: 11400000, guid: e9201bf67e30d9b7e5821ece7dd48fc0, type: 2}
-    text: "Keep your speed over the gap."
-    voice: {fileID: 8300000, guid: 1003da226fb0da71c21dfad178b9bae9, type: 3}
-    pauseBefore: 0
+    text: Jump. Then dash. Don't think about it.
+    voice: {fileID: 0}
+    pauseBefore: 0.25
     holdOverride: 0

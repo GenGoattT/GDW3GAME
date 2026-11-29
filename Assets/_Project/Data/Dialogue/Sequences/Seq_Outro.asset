@@ -16,12 +16,12 @@ MonoBehaviour:
   interruptible: 1
   lines:
   - speaker: {fileID: 11400000, guid: e9201bf67e30d9b7e5821ece7dd48fc0, type: 2}
-    text: "Calibration complete. The temple is ahead."
-    voice: {fileID: 8300000, guid: a377cd2f05ac1050a634de8232215fd5, type: 3}
-    pauseBefore: 0
+    text: Calibration complete.
+    voice: {fileID: 0}
+    pauseBefore: 0.25
     holdOverride: 0
   - speaker: {fileID: 11400000, guid: e9201bf67e30d9b7e5821ece7dd48fc0, type: 2}
-    text: "Go end their story."
-    voice: {fileID: 8300000, guid: 4ae209b8990de24073d1c011d4871527, type: 3}
-    pauseBefore: 0
+    text: The rest of the myths won't be this polite. Go end their story.
+    voice: {fileID: 0}
+    pauseBefore: 0.1
     holdOverride: 0

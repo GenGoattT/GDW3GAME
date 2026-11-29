@@ -16,12 +16,17 @@ MonoBehaviour:
   interruptible: 1
   lines:
   - speaker: {fileID: 11400000, guid: e9201bf67e30d9b7e5821ece7dd48fc0, type: 2}
-    text: "Stories End. You're awake."
-    voice: {fileID: 8300000, guid: cec270c5891a6a86b0d6ca255ad0cbbe, type: 3}
-    pauseBefore: 0.4
+    text: Stories End. You're awake.
+    voice: {fileID: 0}
+    pauseBefore: 0.25
     holdOverride: 0
   - speaker: {fileID: 11400000, guid: e9201bf67e30d9b7e5821ece7dd48fc0, type: 2}
-    text: "You were built to hunt the old myths and take their divine power."
-    voice: {fileID: 8300000, guid: caae8d2ae6c6002ad5bc6f7ca8b910f8, type: 3}
-    pauseBefore: 0
+    text: You were built to hunt the old myths and take their divine power.
+    voice: {fileID: 0}
+    pauseBefore: 0.1
+    holdOverride: 0
+  - speaker: {fileID: 11400000, guid: e9201bf67e30d9b7e5821ece7dd48fc0, type: 2}
+    text: Your legs still work. Walk to the fire in the stones.
+    voice: {fileID: 0}
+    pauseBefore: 0.1
     holdOverride: 0

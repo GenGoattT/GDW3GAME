@@ -12,7 +12,8 @@ namespace Project.Tutorial
         Fire,
         AltFire,
         SwapWeapon,
-        Kill
+        Kill,
+        Reach
     }
 
     public static class ActionFeed

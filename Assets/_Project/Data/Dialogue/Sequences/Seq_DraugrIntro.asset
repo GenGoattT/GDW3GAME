@@ -16,12 +16,12 @@ MonoBehaviour:
   interruptible: 1
   lines:
   - speaker: {fileID: 11400000, guid: e9201bf67e30d9b7e5821ece7dd48fc0, type: 2}
-    text: "Draugr ahead. The restless dead."
-    voice: {fileID: 8300000, guid: 88d80c81730f5629d36e690053366703, type: 3}
-    pauseBefore: 0
+    text: Draugr. The restless dead.
+    voice: {fileID: 0}
+    pauseBefore: 0.25
     holdOverride: 0
   - speaker: {fileID: 11400000, guid: e9201bf67e30d9b7e5821ece7dd48fc0, type: 2}
-    text: "Weak divinity, but it's yours. Take it."
-    voice: {fileID: 8300000, guid: fc92d63042d5d91bb90579a28e41498a, type: 3}
-    pauseBefore: 0
+    text: Weak divinity, but it's yours. Left click. Shoot.
+    voice: {fileID: 0}
+    pauseBefore: 0.1
     holdOverride: 0
