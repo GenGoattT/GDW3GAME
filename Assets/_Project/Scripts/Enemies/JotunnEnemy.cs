@@ -1,73 +1,79 @@
 using Project.Audio;
 using UnityEngine;
+using UnityEngine.Serialization;
 using Project.Combat;
 using Project.Player;
 
 namespace Project.Enemies
 {
+    // jotunn (ice giant)
+    // slams the ground when you are close and throws ice blocks when you are far
     public class JotunnEnemy : BaseEnemy
     {
-        private enum State { Chase, SwingWindup, SwingStrike, Exhausted, ThrowWindup, ThrowRecover }
+        // all the states the giant can be in
+        private enum State { Chase, SlamWindup, SlamStrike, Exhausted, ThrowWindup, ThrowRecover }
 
         [Header("Chase")]
-        [SerializeField] private float repathInterval = 0.15f;
+        public float repathInterval = 0.15f;
 
-        [Header("Club")]
-        [SerializeField] private Transform club;
-        [SerializeField] private Vector3 shoulderOffset = new Vector3(1.9f, 3f, 0.4f);
-        [SerializeField] private float clubLength = 7f;
-        [SerializeField] private Color clubColor = new Color(0.32f, 0.27f, 0.24f);
-        [SerializeField] private Vector2 restPose = new Vector2(55f, 25f);
+        [Header("Ground Slam")]
+        public float attackRange = 6.5f;
+        public float slamWindupTime = 0.6f;
+        public float strikeTime = 0.22f;
+        public float exhaustedTime = 1.3f;
+        [FormerlySerializedAs("clubTurnSpeed")] public float attackTurnSpeed = 240f;
+        public float slamDamage = 35f;
+        public float hitRadius = 1.9f;
+        public LayerMask hitMask = ~0;
+        public float slamShake = 0.7f;
 
-        [Header("Wild Swings")]
-        [SerializeField] private float attackRange = 6.5f;
-        [SerializeField] private Vector2Int swingsPerCombo = new Vector2Int(2, 4);
-        [SerializeField, Range(0f, 1f)] private float slamChance = 0.5f;
-        [SerializeField] private float firstWindupTime = 0.6f;
-        [SerializeField] private float chainWindupTime = 0.22f;
-        [SerializeField] private float strikeTime = 0.28f;
-        [SerializeField] private float slamWindupTime = 0.5f;
-        [SerializeField] private float exhaustedTime = 1.4f;
-        [SerializeField] private float swingJitter = 20f;
-        [SerializeField] private float lungeSpeed = 4f;
-        [SerializeField] private float abandonRangeMultiplier = 1.8f;
-        [SerializeField] private float clubTurnSpeed = 240f;
-
-        [Header("Club Damage")]
-        [SerializeField] private float clubDamage = 18f;
-        [SerializeField] private float slamDamage = 35f;
-        [SerializeField] private float hitRadius = 1.9f;
-        [SerializeField] private LayerMask hitMask = ~0;
-        [SerializeField] private float slamShake = 0.7f;
+        [Header("Animation")]
+        public Animator animator;
+        public Transform leftHand;
+        public Transform rightHand;
+        [Tooltip("The block resting in the basket. Hidden while the giant holds one.")]
+        public Renderer basketBlock;
+        public string speedParameter = "Speed";
+        public string moveScaleParameter = "MoveScale";
+        public string throwSpeedParameter = "ThrowSpeed";
+        public string locomotionState = "Locomotion";
+        public string attackState = "Attack";
+        public string throwState = "Throwing";
+        [Tooltip("Movement speed the Walking clip was authored for at this model size.")]
+        public float walkAnimationSpeed = 2.4f;
+        [Tooltip("Seconds into the throw clip where the block leaves the hands.")]
+        public float throwReleaseTime = 0.55f;
+        public float heldBlockLift = 1.7f;
+        public float crossFadeTime = 0.12f;
+        public float throwBlendOutTime = 0.5f;
 
         [Header("Ice Throw")]
-        [SerializeField] private IceBlockProjectile iceBlockPrefab;
-        [SerializeField] private Transform throwPoint;
-        [SerializeField] private float minThrowDistance = 8f;
-        [SerializeField] private float maxThrowDistance = 45f;
-        [SerializeField] private float throwWindupTime = 0.9f;
-        [SerializeField] private float throwRecoverTime = 0.9f;
-        [SerializeField] private int blocksPerVolley = 1;
-        [SerializeField] private float volleyInterval = 0.5f;
-        [SerializeField] private float projectileSpeed = 22f;
-        [SerializeField] private float projectileGravityScale = 0.4f;
-        [SerializeField] private float leadFactor = 0.6f;
-        [SerializeField] private float aimHeight = 1f;
-        [SerializeField] private float throwTurnSpeed = 120f;
-        [SerializeField] private LayerMask lineOfSightMask = ~0;
+        public IceBlockProjectile iceBlockPrefab;
+        public Transform throwPoint;
+        public float minThrowDistance = 8f;
+        public float maxThrowDistance = 45f;
+        public float throwWindupTime = 0.9f;
+        public float throwRecoverTime = 0.9f;
+        public int blocksPerVolley = 1;
+        public float volleyInterval = 0.5f;
+        public float projectileSpeed = 22f;
+        public float projectileGravityScale = 0.4f;
+        public float leadFactor = 0.6f;
+        public float aimHeight = 1f;
+        public float throwTurnSpeed = 120f;
+        public LayerMask lineOfSightMask = ~0;
 
         [Header("Attack Cycle")]
-        [SerializeField] private float meleePhaseMin = 4f;
-        [SerializeField] private float meleePhaseMax = 7f;
-        [SerializeField] private float throwRetryDelay = 1f;
+        public float meleePhaseMin = 4f;
+        public float meleePhaseMax = 7f;
+        public float throwRetryDelay = 1f;
 
         [Header("Telegraph")]
-        [SerializeField] private Color clubTint = new Color(1f, 0.35f, 0.25f);
-        [SerializeField] private Color throwTint = new Color(0.45f, 0.85f, 1f);
+        [FormerlySerializedAs("clubTint")] public Color slamTint = new Color(1f, 0.35f, 0.25f);
+        public Color throwTint = new Color(0.45f, 0.85f, 1f);
 
         private State state = State.Chase;
         private float stateTimer;
-        private float stateLength;
         private float repathTimer;
         private float meleeTimer;
         private int volleyRemaining;
@@ -75,21 +81,20 @@ namespace Project.Enemies
         private PlayerMovement playerMovement;
         private PlayerCamera playerCamera;
 
-        private int swingsLeft;
-        private int swingSide = 1;
-        private bool slamming;
-        private bool swingLanded;
-        private Vector2 pose;
-        private Vector2 poseFrom;
-        private Vector2 windupPose;
-        private Vector2 strikeEnd;
-        private bool ownsClub;
+        private bool slamHit;
+        private Vector3 throwPointRest;
+        private int speedHash;
+        private int moveScaleHash;
+        private int throwSpeedHash;
+        private int locomotionHash;
+        private int attackHash;
+        private int throwHash;
 
         protected override Color RestingTint
         {
             get
             {
-                if (state == State.SwingWindup) return clubTint;
+                if (state == State.SlamWindup) return slamTint;
                 if (state == State.ThrowWindup) return throwTint;
                 return BaseColor;
             }
@@ -99,13 +104,32 @@ namespace Project.Enemies
             ? throwPoint.position
             : transform.position + Vector3.up * 3f + transform.forward * 0.8f;
 
-        private Vector3 Shoulder => transform.position + transform.rotation * shoulderOffset;
+        private Vector3 HandCenter => leftHand != null && rightHand != null
+            ? (leftHand.position + rightHand.position) * 0.5f
+            : transform.position + transform.forward * attackRange * 0.75f;
 
-        private void Reset()
+        // default values when added in the editor
+        void Reset()
         {
             moveSpeed = 2.4f;
             acceleration = 6f;
             turnSpeed = 100f;
+        }
+
+        // grab the animator and hand bones
+        protected override void Awake()
+        {
+            base.Awake();
+
+            if (throwPoint != null) throwPointRest = throwPoint.localPosition;
+            if (animator != null) animator.applyRootMotion = false;
+
+            speedHash = Animator.StringToHash(speedParameter);
+            moveScaleHash = Animator.StringToHash(moveScaleParameter);
+            throwSpeedHash = Animator.StringToHash(throwSpeedParameter);
+            locomotionHash = Animator.StringToHash(locomotionState);
+            attackHash = Animator.StringToHash(attackState);
+            throwHash = Animator.StringToHash(throwState);
         }
 
         protected override void Start()
@@ -116,58 +140,70 @@ namespace Project.Enemies
                 playerMovement = Target.GetComponent<PlayerMovement>();
                 playerCamera = Target.GetComponentInChildren<PlayerCamera>();
             }
-
-            pose = restPose;
-            if (club == null) BuildClub();
-            ApplyClubPose();
         }
 
-        protected override void OnDestroy()
-        {
-            base.OnDestroy();
-            if (ownsClub && club != null) Destroy(club.gameObject);
-        }
+        public override bool IsColossal { get { return true; } }
 
         protected override void OnAlerted()
         {
+            //Debug.Log(name + " alerted");
             state = State.Chase;
             repathTimer = 0f;
             meleeTimer = Random.Range(0.5f, 1.5f);
         }
 
+        // drop the ice block if holding one
         protected override void OnDeath()
         {
             if (heldBlock != null) Destroy(heldBlock.gameObject);
         }
 
+        // run whatever state we are in
         protected override void Tick(Vector3 toTarget, float dist)
         {
             switch (state)
             {
                 case State.Chase: TickChase(dist); break;
-                case State.SwingWindup: TickSwingWindup(toTarget); break;
-                case State.SwingStrike: TickSwingStrike(toTarget, dist); break;
+                case State.SlamWindup: TickSlamWindup(toTarget); break;
+                case State.SlamStrike: TickSlamStrike(); break;
                 case State.Exhausted: TickExhausted(); break;
                 case State.ThrowWindup: TickThrowWindup(toTarget); break;
                 case State.ThrowRecover: TickThrowRecover(); break;
             }
         }
 
+        protected override void Update()
+        {
+            base.Update();
+            if (animator == null || IsDead) return;
+
+            float speed = Agent.enabled && !IsExternallyMoved ? Agent.velocity.magnitude : 0f;
+            animator.SetFloat(speedHash, speed, 0.1f, Time.deltaTime);
+            animator.SetFloat(moveScaleHash, Mathf.Max(1f, speed / walkAnimationSpeed));
+        }
+
         protected override void LateUpdate()
         {
             base.LateUpdate();
 
-            bool swinging = state == State.SwingWindup || state == State.SwingStrike;
-            if (!swinging || IsDead) pose = Vector2.Lerp(pose, restPose, 1f - Mathf.Exp(-5f * Time.deltaTime));
-
-            ApplyClubPose();
+            if (throwPoint == null) return;
+            if (heldBlock != null) throwPoint.position = HandCenter + Vector3.up * heldBlockLift;
+            else throwPoint.localPosition = throwPointRest;
         }
 
+        // crossfade to an animator state
+        private void PlayState(int stateHash, float fadeTime)
+        {
+            if (animator == null || !animator.HasState(0, stateHash)) return;
+            animator.CrossFadeInFixedTime(stateHash, fadeTime, 0, 0f);
+        }
+
+        // walk at the player, slam if close, throw if far and we can see them
         private void TickChase(float dist)
         {
             if (dist <= attackRange)
             {
-                BeginCombo();
+                BeginSlam();
                 return;
             }
 
@@ -190,6 +226,7 @@ namespace Project.Enemies
             }
         }
 
+        // stop and start walking
         private void StopAgent()
         {
             Agent.isStopped = true;
@@ -204,100 +241,44 @@ namespace Project.Enemies
             repathTimer = 0f;
         }
 
-        private void BeginCombo()
+        // start the ground slam
+        private void BeginSlam()
         {
             StopAgent();
-            swingsLeft = Random.Range(swingsPerCombo.x, swingsPerCombo.y + 1);
-            swingSide = Random.value < 0.5f ? 1 : -1;
-            BeginSwing(firstWindupTime);
+            state = State.SlamWindup;
+            stateTimer = slamWindupTime;
+            slamHit = false;
+            SetTint(slamTint);
+            PlayState(attackHash, crossFadeTime);
         }
 
-        private void BeginSwing(float windup)
+        // turn to face the player while raising the club
+        private void TickSlamWindup(Vector3 toTarget)
         {
-            slamming = swingsLeft <= 0;
-            swingLanded = false;
-
-            if (slamming)
-            {
-                windupPose = new Vector2(-110f, Random.Range(-8f, 8f));
-                strikeEnd = new Vector2(78f, 0f);
-                windup = slamWindupTime;
-            }
-            else
-            {
-                float jitter = Random.Range(-swingJitter, swingJitter);
-                windupPose = new Vector2(-30f + jitter * 0.5f, (110f + jitter) * swingSide);
-                strikeEnd = new Vector2(40f, (-100f + jitter) * swingSide);
-            }
-
-            poseFrom = pose;
-            state = State.SwingWindup;
-            stateTimer = stateLength = windup;
-            SetTint(clubTint);
-        }
-
-        private void TickSwingWindup(Vector3 toTarget)
-        {
-            RotateTowards(toTarget, clubTurnSpeed);
+            RotateTowards(toTarget, attackTurnSpeed);
 
             stateTimer -= Time.deltaTime;
-            float k = 1f - Mathf.Clamp01(stateTimer / stateLength);
-            pose = Vector2.Lerp(poseFrom, windupPose, k * k * (3f - 2f * k));
-
             if (stateTimer > 0f) return;
 
-            state = State.SwingStrike;
-            stateTimer = stateLength = strikeTime;
+            state = State.SlamStrike;
+            stateTimer = strikeTime;
             SetTint(BaseColor);
-            GameAudio.Play(SfxId.ClubSwing, Shoulder, slamming ? 1f : 0.8f);
+            GameAudio.Play(SfxId.ClubSwing, HandCenter);
         }
 
-        private void TickSwingStrike(Vector3 toTarget, float dist)
+        // the club coming down, check for hits
+        private void TickSlamStrike()
         {
             stateTimer -= Time.deltaTime;
-            float k = 1f - Mathf.Clamp01(stateTimer / stateLength);
-            pose = StrikePose(k * k);
-
-            if (!slamming && toTarget.sqrMagnitude > 0.01f)
-                Agent.Move(toTarget.normalized * lungeSpeed * Time.deltaTime);
-
-            if (!swingLanded && k > 0.2f) swingLanded = CheckClubHit();
-
+            if (!slamHit) slamHit = CheckSlamHit();
             if (stateTimer > 0f) return;
 
-            if (slamming) OnSlamLanded();
-
-            if (slamming || dist > attackRange * abandonRangeMultiplier)
-            {
-                state = State.Exhausted;
-                stateTimer = exhaustedTime;
-                return;
-            }
-
-            swingsLeft--;
-            swingSide = -swingSide;
-
-            if (swingsLeft <= 0 && Random.value > slamChance)
-            {
-                state = State.Exhausted;
-                stateTimer = exhaustedTime;
-                return;
-            }
-
-            BeginSwing(chainWindupTime);
+            OnSlamLanded();
+            state = State.Exhausted;
+            stateTimer = exhaustedTime;
         }
 
-        private Vector2 StrikePose(float t)
-        {
-            if (slamming) return Vector2.Lerp(windupPose, strikeEnd, t);
-
-            float yaw = Mathf.Lerp(windupPose.y, strikeEnd.y, t);
-            float pitch = t < 0.5f
-                ? Mathf.Lerp(windupPose.x, 58f, t * 2f)
-                : Mathf.Lerp(58f, strikeEnd.x, (t - 0.5f) * 2f);
-            return new Vector2(pitch, yaw);
-        }
-
+        // stands still after a slam, this is the window to punish it
         private void TickExhausted()
         {
             stateTimer -= Time.deltaTime;
@@ -305,40 +286,39 @@ namespace Project.Enemies
 
             ResumeAgent();
             state = State.Chase;
+            PlayState(locomotionHash, crossFadeTime);
         }
 
-        private bool CheckClubHit()
+        // damage the player if they are where the club lands
+        private bool CheckSlamHit()
         {
-            Vector3 origin = Shoulder;
-            Vector3 dir = ClubRotation * Vector3.forward;
-            float damage = slamming ? slamDamage : clubDamage;
+            Vector3 hands = HandCenter;
+            Vector3 body = new Vector3(transform.position.x, hands.y, transform.position.z);
 
-            for (int i = 0; i < 3; i++)
+            return DamageAt(hands) || DamageAt(Vector3.Lerp(body, hands, 0.55f));
+        }
+
+        // damage the player near a point
+        private bool DamageAt(Vector3 point)
+        {
+            foreach (Collider col in Physics.OverlapSphere(point, hitRadius, hitMask, QueryTriggerInteraction.Ignore))
             {
-                float along = clubLength * (0.45f + 0.275f * i);
-                float radius = hitRadius * (0.6f + 0.2f * i);
-                Vector3 point = origin + dir * along;
+                if (col.GetComponentInParent<BaseEnemy>() != null) continue;
 
-                foreach (Collider col in Physics.OverlapSphere(point, radius, hitMask, QueryTriggerInteraction.Ignore))
-                {
-                    if (col.transform.IsChildOf(transform)) continue;
-                    if (club != null && col.transform.IsChildOf(club)) continue;
-                    if (col.GetComponentInParent<BaseEnemy>() != null) continue;
+                IDamageable target = col.GetComponentInParent<IDamageable>();
+                if (target == null || target.IsDead) continue;
 
-                    IDamageable target = col.GetComponentInParent<IDamageable>();
-                    if (target == null || target.IsDead) continue;
-
-                    target.TakeDamage(damage, point, (point - transform.position).normalized);
-                    return true;
-                }
+                target.TakeDamage(slamDamage, point, (point - transform.position).normalized);
+                return true;
             }
 
             return false;
         }
 
+        // sound and shake when the club hits the ground
         private void OnSlamLanded()
         {
-            GameAudio.Play(SfxId.ClubSlam, transform.position + transform.rotation * Vector3.forward * clubLength * 0.6f);
+            GameAudio.Play(SfxId.ClubSlam, HandCenter);
             if (playerCamera == null || Target == null) return;
 
             float dist = Vector3.Distance(Target.position, transform.position);
@@ -346,6 +326,7 @@ namespace Project.Enemies
             if (falloff > 0f) playerCamera.Shake(slamShake * falloff, 0.3f);
         }
 
+        // only throw from the right distance and with line of sight
         private bool CanThrow(float dist)
         {
             if (iceBlockPrefab == null) return false;
@@ -353,6 +334,7 @@ namespace Project.Enemies
             return HasLineOfSight();
         }
 
+        // raycast to the player
         private bool HasLineOfSight()
         {
             Vector3 from = ThrowOrigin;
@@ -372,6 +354,7 @@ namespace Project.Enemies
             return true;
         }
 
+        // start the throw and spawn the block in the hand
         private void BeginThrow()
         {
             state = State.ThrowWindup;
@@ -380,8 +363,17 @@ namespace Project.Enemies
             StopAgent();
             SpawnHeldBlock();
             SetTint(throwTint);
+            PlayThrow(throwWindupTime);
         }
 
+        private void PlayThrow(float timeUntilRelease)
+        {
+            if (animator == null) return;
+            animator.SetFloat(throwSpeedHash, throwReleaseTime / Mathf.Max(0.05f, timeUntilRelease));
+            PlayState(throwHash, crossFadeTime);
+        }
+
+        // aim at the player until the block is let go
         private void TickThrowWindup(Vector3 toTarget)
         {
             RotateTowards(toTarget, throwTurnSpeed);
@@ -396,33 +388,41 @@ namespace Project.Enemies
             {
                 stateTimer = volleyInterval;
                 SpawnHeldBlock();
+                PlayThrow(volleyInterval);
             }
             else
             {
                 state = State.ThrowRecover;
                 stateTimer = throwRecoverTime;
                 SetTint(BaseColor);
+                PlayState(locomotionHash, throwBlendOutTime);
             }
         }
 
+        // wait a bit then go back to chasing
         private void TickThrowRecover()
         {
             stateTimer -= Time.deltaTime;
             if (stateTimer <= 0f)
             {
+                if (basketBlock != null) basketBlock.enabled = true;
                 ResumeAgent();
                 meleeTimer = Random.Range(meleePhaseMin, meleePhaseMax);
                 state = State.Chase;
             }
         }
 
+        // create the block in the giants hand
         private void SpawnHeldBlock()
         {
             if (heldBlock != null) return;
-            heldBlock = Instantiate(iceBlockPrefab, ThrowOrigin, Quaternion.identity);
+            if (basketBlock != null) basketBlock.enabled = false;
+            if (throwPoint != null) throwPoint.position = HandCenter + Vector3.up * heldBlockLift;
+            heldBlock = Instantiate(iceBlockPrefab, ThrowOrigin, transform.rotation);
             heldBlock.Hold(throwPoint != null ? throwPoint : transform);
         }
 
+        // throw the block in an arc so it lands on the player
         private void ReleaseBlock()
         {
             if (heldBlock == null) return;
@@ -442,51 +442,13 @@ namespace Project.Enemies
             heldBlock = null;
         }
 
-        private Quaternion ClubRotation => transform.rotation * Quaternion.Euler(pose.x, pose.y, 0f);
-
-        private void ApplyClubPose()
-        {
-            if (club == null) return;
-            club.SetPositionAndRotation(Shoulder, ClubRotation);
-        }
-
-        private void BuildClub()
-        {
-            club = new GameObject(name + "_Club").transform;
-            ownsClub = true;
-
-            Material source = GetComponentInChildren<Renderer>() != null ? GetComponentInChildren<Renderer>().sharedMaterial : null;
-            Material mat = source != null ? new Material(source) : null;
-            if (mat != null)
-            {
-                if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", clubColor);
-                if (mat.HasProperty("_Color")) mat.SetColor("_Color", clubColor);
-                if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", null);
-            }
-
-            AddClubPart("Handle", new Vector3(0f, 0f, clubLength * 0.36f), new Vector3(0.35f, 0.35f, clubLength * 0.72f), 0f, mat);
-            AddClubPart("Head", new Vector3(0f, 0f, clubLength * 0.84f), new Vector3(1.1f, 1.1f, clubLength * 0.32f), 45f, mat);
-        }
-
-        private void AddClubPart(string label, Vector3 localPos, Vector3 scale, float roll, Material mat)
-        {
-            GameObject part = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            part.name = label;
-            Destroy(part.GetComponent<Collider>());
-            part.transform.SetParent(club, false);
-            part.transform.localPosition = localPos;
-            part.transform.localRotation = Quaternion.Euler(0f, 0f, roll);
-            part.transform.localScale = scale;
-            if (mat != null) part.GetComponent<Renderer>().sharedMaterial = mat;
-        }
-
-        private void OnDrawGizmosSelected()
+        void OnDrawGizmosSelected()
         {
             Gizmos.color = Color.yellow;
             Gizmos.DrawWireSphere(transform.position, attackRange);
 
             Gizmos.color = Color.red;
-            Gizmos.DrawWireSphere(transform.position + transform.rotation * shoulderOffset, 0.4f);
+            Gizmos.DrawWireSphere(HandCenter, hitRadius);
 
             Gizmos.color = Color.cyan;
             Gizmos.DrawWireSphere(transform.position, minThrowDistance);

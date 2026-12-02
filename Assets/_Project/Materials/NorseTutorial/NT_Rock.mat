@@ -29,10 +29,14 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _AmbientBoost: 1
+    - _AmbientBoost: 1.5
+    - _Cull: 0
+    - _EmissionFlicker: 0
     - _LightBands: 4
+    - _LocalLightMax: 1.5
     - _ShadowFloor: 0.08
     - _SnapResolution: 0
+    - _SnowAmount: 1
     - _SnowBreakup: 0.7
     - _SnowCoverage: 0.9
     - _SnowDitherHeight: 270
@@ -40,6 +44,7 @@ Material:
     - _SnowSlopeStart: 0.35
     m_Colors:
     - _BaseColor: {r: 0.31, g: 0.34, b: 0.44, a: 1}
+    - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
     - _SnowColor: {r: 0.86, g: 0.9, b: 0.96999997, a: 1}
     - _SnowShadowTint: {r: 0.62, g: 0.72, b: 0.92, a: 1}
   m_BuildTextureStacks: []

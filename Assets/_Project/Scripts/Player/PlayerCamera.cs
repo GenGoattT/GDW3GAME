@@ -2,46 +2,47 @@ using UnityEngine;
 
 namespace Project.Player
 {
+    // first person mouse look plus all the camera juice (tilt, fov kicks, shake)
     public class PlayerCamera : MonoBehaviour
     {
         [Header("References")]
-        [SerializeField] private Transform playerBody;
-        [SerializeField] private Camera cam;
+        public Transform playerBody;
+        public Camera cam;
 
         [Header("Look")]
-        [SerializeField] private float mouseSensitivity = 2.5f;
-        [SerializeField] private float minPitch = -85f;
-        [SerializeField] private float maxPitch = 85f;
+        public float mouseSensitivity = 2.5f;
+        public float minPitch = -85f;
+        public float maxPitch = 85f;
 
         [Header("Tilt Feel")]
-        [SerializeField] private float strafeTiltAmount = 3f;
-        [SerializeField] private float slideTiltAmount = 8f;
-        [SerializeField] private float tiltSpeed = 8f;
-        [SerializeField] private float slideTiltSpeed = 22f;
+        public float strafeTiltAmount = 3f;
+        public float slideTiltAmount = 8f;
+        public float tiltSpeed = 8f;
+        public float slideTiltSpeed = 22f;
 
         [Header("FOV Response")]
-        [SerializeField] private float baseFov = 90f;
-        [SerializeField] private float fovAttackSpeed = 38f;
-        [SerializeField] private float fovReleaseSpeed = 7f;
+        public float baseFov = 90f;
+        public float fovAttackSpeed = 38f;
+        public float fovReleaseSpeed = 7f;
 
         [Header("Dash FOV Punch")]
-        [SerializeField] private float dashPunchFov = 114f;
-        [SerializeField, Range(0f, 1f)] private float dashPunchSnap = 0.75f;
-        [SerializeField] private float dashPunchHold = 0.2f;
-        [SerializeField] private float dashRecoilDip = 6f;
-        [SerializeField] private float dashRecoilTime = 0.1f;
+        public float dashPunchFov = 114f;
+        [Range(0f, 1f)] public float dashPunchSnap = 0.75f;
+        public float dashPunchHold = 0.2f;
+        public float dashRecoilDip = 6f;
+        public float dashRecoilTime = 0.1f;
 
         [Header("Slide FOV Punch")]
-        [SerializeField] private float slidePunchFov = 106f;
-        [SerializeField, Range(0f, 1f)] private float slidePunchSnap = 0.7f;
-        [SerializeField] private float slidePunchHold = 0.14f;
-        [SerializeField] private float slideSustainFov = 98f;
+        public float slidePunchFov = 106f;
+        [Range(0f, 1f)] public float slidePunchSnap = 0.7f;
+        public float slidePunchHold = 0.14f;
+        public float slideSustainFov = 98f;
 
         [Header("Wall Jump Punch")]
-        [SerializeField] private float wallJumpPunchFov = 110f;
-        [SerializeField, Range(0f, 1f)] private float wallJumpPunchSnap = 0.7f;
-        [SerializeField] private float wallJumpPunchHold = 0.12f;
-        [SerializeField] private float wallJumpTiltKick = 9f;
+        public float wallJumpPunchFov = 110f;
+        [Range(0f, 1f)] public float wallJumpPunchSnap = 0.7f;
+        public float wallJumpPunchHold = 0.12f;
+        public float wallJumpTiltKick = 9f;
 
         private float pitch;
         private float currentTilt;
@@ -54,11 +55,25 @@ namespace Project.Player
         private float dipAmount;
         private float dipTimer;
 
+        // the pause menu settings change these
+        public float MouseSensitivity
+        {
+            get => mouseSensitivity;
+            set => mouseSensitivity = value;
+        }
+
+        public float BaseFov
+        {
+            get => baseFov;
+            set => baseFov = value;
+        }
+
         private float shakeStrength;
         private float shakeDuration;
         private float shakeTimer;
 
-        private void Awake()
+        // lock the cursor and set the starting fov
+        void Awake()
         {
             if (cam == null) cam = GetComponent<Camera>();
 
@@ -68,13 +83,15 @@ namespace Project.Player
             cam.fieldOfView = baseFov;
         }
 
-        private void Update()
+        // Update is called once per frame
+        void Update()
         {
             HandleLook();
             HandleTilt();
             HandleFov();
         }
 
+        // mouse look, pitch goes on the camera and yaw turns the whole player
         private void HandleLook()
         {
             float mouseX = Input.GetAxis("Mouse X") * mouseSensitivity;
@@ -88,6 +105,7 @@ namespace Project.Player
             playerBody.Rotate(Vector3.up * mouseX);
         }
 
+        // lean the camera a bit when strafing or sliding
         private void HandleTilt()
         {
             float strafe = Input.GetAxisRaw("Horizontal");
@@ -97,6 +115,7 @@ namespace Project.Player
             currentTilt = Mathf.Lerp(currentTilt, target, 1f - Mathf.Exp(-speed * Time.deltaTime));
         }
 
+        // fov goes back to normal after a punch, with a small dip at the end
         private void HandleFov()
         {
             float dt = Time.deltaTime;
@@ -123,6 +142,7 @@ namespace Project.Player
             cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, target, 1f - Mathf.Exp(-speed * dt));
         }
 
+        // kicks the fov out for a moment, used by dash/slide/walljump
         private void Punch(float peakFov, float snap, float hold, float dip, float dipTime)
         {
             holdFov = holdTimer > 0f ? Mathf.Max(holdFov, peakFov) : peakFov;
@@ -139,6 +159,7 @@ namespace Project.Player
             }
         }
 
+        // starts a camera shake, a stronger shake overrides a weaker one
         public void Shake(float strength, float duration)
         {
             if (strength >= shakeStrength * (shakeDuration > 0f ? shakeTimer / shakeDuration : 0f))
@@ -149,11 +170,13 @@ namespace Project.Player
             }
         }
 
+        // fov punch that other scripts can call
         public void PunchFov(float peakFov, float hold)
         {
             Punch(peakFov, 0.8f, hold, 0f, 0f);
         }
 
+        // random rotation offset that fades out over the shake
         private Vector3 GetShakeOffset()
         {
             if (shakeTimer <= 0f) return Vector3.zero;
@@ -167,6 +190,7 @@ namespace Project.Player
                 (Mathf.PerlinNoise(t, 3.3f) - 0.5f) * 2f * amp * 0.6f);
         }
 
+        // called by PlayerMovement when these happen
         public void OnDash()
         {
             Punch(dashPunchFov, dashPunchSnap, dashPunchHold, dashRecoilDip, dashRecoilTime);

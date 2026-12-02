@@ -1,0 +1,128 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 71ecfdba5d0c4de2a8f1f407c4134331, type: 3}
+  m_Name: Theme_Greek
+  m_EditorClassIdentifier: 
+  renownLabel: KLEOS
+  resultsHeading: THE FATES MEASURE YOUR LIFE
+  braidCutLabel: THREADS CUT
+  ornament: 1
+  accent: {r: 1, g: 0.851, b: 0.5412, a: 1}
+  backdrop: {r: 0.0706, g: 0.0392, b: 0.0235, a: 1}
+  threadColor: {r: 1, g: 0.8863, b: 0.6275, a: 1}
+  cutColor: {r: 0.851, g: 0.2196, b: 0.1686, a: 1}
+  particleGravity: -140
+  particleAspect: 3.4
+  ringSprite: {fileID: 21300000, guid: 9b7148ca09acc0e4e95981be3ee40e2f, type: 3}
+  backdropMaterial: {fileID: 2100000, guid: d95c26509675e1e4aa984872e7c567d2, type: 2}
+  tiers:
+  - name: DEFIANT
+    color: {r: 0.7882, g: 0.7176, b: 0.6118, a: 1}
+    glyph: {fileID: 21300000, guid: dbd302d62552d384284f33549e065f4e, type: 3}
+  - name: HEROIC
+    color: {r: 0.8784, g: 0.6314, b: 0.3686, a: 1}
+    glyph: {fileID: 21300000, guid: 4c7878d80aef9d5449a29c63bc8c27b5, type: 3}
+  - name: WRATHFUL
+    color: {r: 0.9098, g: 0.4, b: 0.2392, a: 1}
+    glyph: {fileID: 21300000, guid: 62af4177b7a7490488d2e0189cc526b4, type: 3}
+  - name: TITANIC
+    color: {r: 0.3725, g: 0.7882, b: 0.7529, a: 1}
+    glyph: {fileID: 21300000, guid: 3e20debd2cb3e4d44b3c8915dfdc31bb, type: 3}
+  - name: DIVINE
+    color: {r: 1, g: 0.8235, b: 0.3412, a: 1}
+    glyph: {fileID: 21300000, guid: 92979990e297ee144a801c162ef742e7, type: 3}
+  - name: APOTHEOSIS
+    color: {r: 1, g: 0.9529, b: 0.7882, a: 1}
+    glyph: {fileID: 21300000, guid: d26ed7fd9c5776a4a891ee76c230cb55, type: 3}
+  verdicts:
+  - name: SHADE
+    epitaph: Lethe has already taken your name.
+    color: {r: 0.6118, g: 0.5725, b: 0.5137, a: 1}
+    glyph: {fileID: 21300000, guid: dbd302d62552d384284f33549e065f4e, type: 3}
+    strokes: 2
+  - name: MORTAL
+    epitaph: One life among many. Charon yawns.
+    color: {r: 0.7882, g: 0.7176, b: 0.6118, a: 1}
+    glyph: {fileID: 21300000, guid: 2e03c12a893efe347b8c80304792cb82, type: 3}
+    strokes: 3
+  - name: HOPLITE
+    epitaph: Your shield held. Your city sleeps.
+    color: {r: 0.8784, g: 0.6314, b: 0.3686, a: 1}
+    glyph: {fileID: 21300000, guid: cdab27a39b356bd44818c6c219266741, type: 3}
+    strokes: 3
+  - name: HERO
+    epitaph: Poets fight over your first line.
+    color: {r: 0.9098, g: 0.4, b: 0.2392, a: 1}
+    glyph: {fileID: 21300000, guid: 21e3c6b69d4af5d4fb46078e1682227c, type: 3}
+    strokes: 9
+  - name: DEMIGOD
+    epitaph: Olympus asks who your father was.
+    color: {r: 1, g: 0.8235, b: 0.3412, a: 1}
+    glyph: {fileID: 21300000, guid: 3e20debd2cb3e4d44b3c8915dfdc31bb, type: 3}
+    strokes: 9
+  - name: OLYMPIAN
+    epitaph: A new throne is carved for you.
+    color: {r: 1, g: 0.9529, b: 0.7882, a: 1}
+    glyph: {fileID: 21300000, guid: d26ed7fd9c5776a4a891ee76c230cb55, type: 3}
+    strokes: 11
+  judges:
+  - name: CLOTHO
+    craft: spins your glory
+    thread: 0
+    color: {r: 1, g: 0.8235, b: 0.3412, a: 1}
+  - name: LACHESIS
+    craft: measures your hours
+    thread: 1
+    color: {r: 0.3725, g: 0.7882, b: 0.7529, a: 1}
+  - name: ATROPOS
+    craft: counts your wounds
+    thread: 2
+    color: {r: 0.9098, g: 0.4, b: 0.2392, a: 1}
+  deedLabels:
+  - deed: 1
+    label: STRUCK DOWN
+  - deed: 2
+    label: SHARD-PIERCED
+  - deed: 3
+    label: HERMES' ARRIVAL
+  - deed: 4
+    label: TORN ASUNDER
+  - deed: 5
+    label: IMPALED
+  - deed: 6
+    label: DASHED ON STONE
+  - deed: 7
+    label: CLASHING ROCKS
+  - deed: 8
+    label: SERPENT'S COIL
+  - deed: 9
+    label: ARIADNE'S EDGE
+  - deed: 20
+    label: TITAN-FELLED
+  - deed: 30
+    label: ON WAXEN WINGS
+  - deed: 31
+    label: STYX RUNNER
+  - deed: 32
+    label: SWIFT-FOOTED
+  - deed: 33
+    label: APOLLO'S AIM
+  - deed: 34
+    label: EYE TO EYE
+  - deed: 35
+    label: TWOFOLD CRAFT
+  - deed: 36
+    label: CHARON'S COIN
+  - deed: 37
+    label: HECATOMB
+  - deed: 50
+    label: ARENA CONQUERED

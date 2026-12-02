@@ -4,10 +4,13 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using Project.Combat;
 
+// the shard thrown by grams edge, flies forward and sticks in enemies
 public class SwordShard : MonoBehaviour
 {
+    // flying = in the air, embedded = in an enemy, stuck = in a wall
     public enum ShardState { Flying, Embedded, Stuck }
 
+    // values for the shard, set on ShardAltFire
     [Serializable]
     public class Settings
     {
@@ -35,7 +38,7 @@ public class SwordShard : MonoBehaviour
     public ShardState State { get; private set; }
     public IDamageable Victim { get; private set; }
     public Transform VictimTransform { get; private set; }
-    public Color ShardColor => settings.color;
+    public Color ShardColor { get { return settings.color; } }
 
     public bool IsEmbeddedInLivingEnemy =>
         State == ShardState.Embedded && VictimTransform != null && Victim != null && !Victim.IsDead;
@@ -56,8 +59,6 @@ public class SwordShard : MonoBehaviour
     private Renderer markerRenderer;
     private Light shardLight;
     private TrailRenderer trail;
-    private Material coreMaterial;
-    private Material shellMaterial;
 
     private Transform anchor;
     private Vector3 anchorLocalPos;
@@ -68,6 +69,7 @@ public class SwordShard : MonoBehaviour
     private float spin;
     private bool finished;
 
+    // creates a shard flying in a direction
     public static SwordShard Spawn(Vector3 position, Vector3 dir, Settings settings, LayerMask mask, Transform ignoreRoot)
     {
         GameObject go = new GameObject("SwordShard");
@@ -81,6 +83,7 @@ public class SwordShard : MonoBehaviour
         return shard;
     }
 
+    // build the blade, glow, trail and light
     private void BuildVisual()
     {
         Color c = settings.color;
@@ -89,22 +92,14 @@ public class SwordShard : MonoBehaviour
         spinRoot = new GameObject("Spin").transform;
         spinRoot.SetParent(transform, false);
 
-        if (settings.visualPrefab != null)
+        GameObject visual = settings.visualPrefab != null ? settings.visualPrefab : Resources.Load<GameObject>("WeaponModels/SwordShardModel");
+        if (visual != null)
         {
-            GameObject v = Instantiate(settings.visualPrefab, spinRoot);
+            GameObject v = Instantiate(visual, spinRoot);
             v.transform.localPosition = Vector3.zero;
             v.transform.localRotation = Quaternion.identity;
+            if (settings.visualPrefab == null) v.transform.localScale = Vector3.one * settings.size;
             foreach (Collider col in v.GetComponentsInChildren<Collider>()) Destroy(col);
-        }
-        else
-        {
-            coreMaterial = ShardFX.CreateSolidMaterial(core);
-            CreateBlade("Core", Vector3.one * settings.size, coreMaterial);
-
-            Color shell = c;
-            shell.a = 0.45f;
-            shellMaterial = ShardFX.CreateGlowMaterial(null, shell, false);
-            CreateBlade("Shell", new Vector3(1.6f, 2.2f, 1.2f) * settings.size, shellMaterial);
         }
 
         Color glowColor = c;
@@ -141,19 +136,8 @@ public class SwordShard : MonoBehaviour
         trail.colorGradient = grad;
     }
 
-    private void CreateBlade(string name, Vector3 scale, Material mat)
-    {
-        GameObject b = new GameObject(name);
-        b.transform.SetParent(spinRoot, false);
-        b.transform.localScale = scale;
-        b.AddComponent<MeshFilter>().sharedMesh = ShardFX.BladeMesh;
-        MeshRenderer r = b.AddComponent<MeshRenderer>();
-        r.sharedMaterial = mat;
-        r.shadowCastingMode = ShadowCastingMode.Off;
-        r.receiveShadows = false;
-    }
-
-    private void Update()
+    // do whatever the current state needs
+    void Update()
     {
         if (finished) return;
         switch (State)
@@ -164,7 +148,8 @@ public class SwordShard : MonoBehaviour
         }
     }
 
-    private void LateUpdate()
+    // follow the enemy we are stuck in
+    void LateUpdate()
     {
         if (finished) return;
         if (State != ShardState.Flying)
@@ -194,6 +179,7 @@ public class SwordShard : MonoBehaviour
         }
     }
 
+    // move forward and spherecast for hits
     private void Fly()
     {
         spin += 1440f * Time.deltaTime;
@@ -218,6 +204,7 @@ public class SwordShard : MonoBehaviour
         if (travelled >= settings.range) Destroy(gameObject);
     }
 
+    // stick into an enemy or a wall
     private void Impact(RaycastHit hit)
     {
         Vector3 point = hit.distance <= 0f ? hit.collider.ClosestPoint(transform.position) : hit.point;
@@ -238,7 +225,7 @@ public class SwordShard : MonoBehaviour
 
         if (enemy)
         {
-            d.TakeDamage(settings.damage, point, direction);
+            d.TakeDamage(settings.damage, point, direction, HitSource.ShardThrow);
 
             ShardFX.Burst(point, -direction, c, 26, 16f, 0.22f, 0.35f, 35f, 0.6f, true);
             ShardFX.Burst(point, normal, Color.white, 8, 6f, 0.5f, 0.15f, 60f, 0f, false);
@@ -267,6 +254,7 @@ public class SwordShard : MonoBehaviour
         HitWall?.Invoke(this);
     }
 
+    // count down while stuck in an enemy, warn the player before it runs out
     private void TickEmbedded()
     {
         timer += Time.deltaTime;
@@ -303,6 +291,7 @@ public class SwordShard : MonoBehaviour
         shardLight.intensity = settings.lightIntensity * (0.5f + 0.6f * pulse) * (visible ? 1f : 0.2f);
     }
 
+    // shards in walls just disappear after a bit
     private void TickStuck()
     {
         timer += Time.deltaTime;
@@ -313,6 +302,7 @@ public class SwordShard : MonoBehaviour
         if (timer >= settings.stuckLifetime) Destroy(gameObject);
     }
 
+    // break the shard with an effect
     public void Shatter(bool big)
     {
         if (finished) return;
@@ -325,16 +315,16 @@ public class SwordShard : MonoBehaviour
         Destroy(gameObject);
     }
 
+    // remove the shard after the zip uses it
     public void Consume()
     {
         finished = true;
         Destroy(gameObject);
     }
 
-    private void OnDestroy()
+    // clean up materials
+    void OnDestroy()
     {
-        if (coreMaterial != null) Destroy(coreMaterial);
-        if (shellMaterial != null) Destroy(shellMaterial);
         if (glowMaterial != null) Destroy(glowMaterial);
         if (markerMaterial != null) Destroy(markerMaterial);
     }

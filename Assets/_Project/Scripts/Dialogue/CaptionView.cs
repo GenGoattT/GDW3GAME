@@ -5,6 +5,7 @@ using UnityEngine.UI;
 
 namespace Project.Dialogue
 {
+    // shows the dialogue subtitles at the bottom of the screen
     public class CaptionView : MonoBehaviour, IDialogueView
     {
         [Header("Look")]
@@ -40,14 +41,15 @@ namespace Project.Dialogue
         private int totalCharacters;
         private float nameClock;
 
-        public int VisibleCharacters => bodyText != null ? bodyText.maxVisibleCharacters : 0;
+        public int VisibleCharacters { get { return bodyText != null ? bodyText.maxVisibleCharacters : 0; } }
 
-        private void Awake()
+        void Awake()
         {
             Build();
             ApplyFade(0f);
         }
 
+        // build the caption box
         private void Build()
         {
             Canvas canvas = RetroUi.CreateOverlayCanvas(transform, "CaptionCanvas", 60);
@@ -58,10 +60,10 @@ namespace Project.Dialogue
             group.interactable = false;
             group.blocksRaycasts = false;
 
-            band = RetroUi.CreateDitherImage(root, "Band", ditherShader, bandColor, 0.24f, 0.12f);
+            band = RetroUi.CreateDitherImage(root, "Band", ditherShader, bandColor, RetroUi.LoadSprite("CaptionBand"));
             RetroUi.Stretch(band.rectTransform);
 
-            accent = RetroUi.CreateDitherImage(root, "Accent", ditherShader, fallbackNameColor, 0.4f, 0f, 0f);
+            accent = RetroUi.CreateDitherImage(root, "Accent", ditherShader, fallbackNameColor, RetroUi.LoadSprite("CaptionAccent"), 0f);
             RetroUi.Anchor(accent.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(textWidth * 0.9f, 4f));
 
             TMP_FontAsset resolved = font != null ? font : RetroUi.DefaultFont();
@@ -78,6 +80,7 @@ namespace Project.Dialogue
 
         public void Open()
         {
+            //Debug.Log("opening " + name);
             targetFade = 1f;
         }
 
@@ -86,6 +89,7 @@ namespace Project.Dialogue
             targetFade = 0f;
         }
 
+        // show a line, reveal is how much of it is typed out
         public void ShowLine(DialogueLine line, float reveal)
         {
             DialogueSpeaker speaker = line.speaker;
@@ -120,7 +124,8 @@ namespace Project.Dialogue
             RetroUi.Anchor(bodyText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -padding - nameHeight), new Vector2(textWidth, bodyHeight + 4f));
         }
 
-        private void Update()
+        // fade in and out
+        void Update()
         {
             float dt = Time.unscaledDeltaTime;
 

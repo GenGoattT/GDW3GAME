@@ -5,8 +5,10 @@ using MinMaxGradient = UnityEngine.ParticleSystem.MinMaxGradient;
 
 namespace Project.Effects
 {
+    // snow particles that follow the player, with wind and less snow under cover
     public class SnowfallController : MonoBehaviour
     {
+        // settings for one layer of snow
         [System.Serializable]
         public class Layer
         {
@@ -68,8 +70,6 @@ namespace Project.Effects
         [SerializeField] private Layer[] layers = DefaultLayers();
 
         private readonly List<LayerRuntime> runtimes = new List<LayerRuntime>();
-        private Texture2D ownedDotTexture;
-        private Texture2D ownedFlakeTexture;
         private Material ownedDotMaterial;
         private Material ownedFlakeMaterial;
 
@@ -85,6 +85,7 @@ namespace Project.Effects
             set { intensity = Mathf.Clamp(value, 0f, 2f); }
         }
 
+        // the default snow layers
         private static Layer[] DefaultLayers()
         {
             return new Layer[]
@@ -162,6 +163,7 @@ namespace Project.Effects
             }
         }
 
+        // follow the player camera
         private void PlayerCameraAnchor()
         {
             Project.Player.PlayerMovement player = FindFirstObjectByType<Project.Player.PlayerMovement>();
@@ -178,19 +180,18 @@ namespace Project.Effects
         {
             if (dotMaterial == null)
             {
-                ownedDotTexture = VFXTextures.CreateSoftDot(64, 0.02f, 1.6f);
-                ownedDotMaterial = VFXMaterials.CreateParticleMaterial(ownedDotTexture, false, "SnowDot");
+                ownedDotMaterial = VFXMaterials.CreateParticleMaterial(Resources.Load<Texture2D>("VFX/SnowDot"), false, "SnowDot");
                 dotMaterial = ownedDotMaterial;
             }
 
             if (flakeMaterial == null)
             {
-                ownedFlakeTexture = VFXTextures.CreateSnowflake(128);
-                ownedFlakeMaterial = VFXMaterials.CreateParticleMaterial(ownedFlakeTexture, false, "SnowFlake");
+                ownedFlakeMaterial = VFXMaterials.CreateParticleMaterial(Resources.Load<Texture2D>("VFX/Snowflake"), false, "SnowFlake");
                 flakeMaterial = ownedFlakeMaterial;
             }
         }
 
+        // make the particle system for a layer
         private void BuildLayer(Layer layer, int index)
         {
             GameObject go = new GameObject("Snow_" + layer.label);
@@ -326,6 +327,7 @@ namespace Project.Effects
             velocity.z = new MinMaxCurve(Mathf.Min(za, zb), Mathf.Max(za, zb));
         }
 
+        // move with the player and update the wind
         private void LateUpdate()
         {
             if (follow == null) return;
@@ -365,6 +367,7 @@ namespace Project.Effects
             }
         }
 
+        // wind that changes slowly over time
         private Vector3 CurrentWind()
         {
             Vector3 dir = new Vector3(windDirection.x, 0f, windDirection.z);
@@ -375,6 +378,7 @@ namespace Project.Effects
             return dir.normalized * strength;
         }
 
+        // less snow when there is a roof above the player
         private void UpdateShelter(Vector3 position, float dt)
         {
             if (!reduceUnderCover)
@@ -398,8 +402,6 @@ namespace Project.Effects
         {
             if (ownedDotMaterial != null) Destroy(ownedDotMaterial);
             if (ownedFlakeMaterial != null) Destroy(ownedFlakeMaterial);
-            if (ownedDotTexture != null) Destroy(ownedDotTexture);
-            if (ownedFlakeTexture != null) Destroy(ownedFlakeTexture);
         }
     }
 }

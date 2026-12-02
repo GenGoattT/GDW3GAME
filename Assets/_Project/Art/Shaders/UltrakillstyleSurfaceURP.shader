@@ -10,10 +10,13 @@ Shader "Ultrakillstyle/SurfaceURP"
         _LightBands ("Light Bands", Range(2, 8)) = 4
         _AmbientBoost ("Ambient Boost", Range(0, 2)) = 1
         _ShadowFloor ("Shadow Floor", Range(0, 0.5)) = 0.08
+        _LocalLightMax ("Brightest Point Light", Range(0.5, 4)) = 1.5
+        [Enum(Both, 0, Back, 1, Front, 2)] _Cull ("Draw Faces", Float) = 0
     }
     SubShader
     {
         Tags { "RenderType"="Opaque" "Queue"="Geometry" "RenderPipeline"="UniversalPipeline" }
+        Cull [_Cull]
 
         Pass
         {
@@ -25,6 +28,7 @@ Shader "Ultrakillstyle/SurfaceURP"
             #pragma fragment frag
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile _ _ADDITIONAL_LIGHTS
+            #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
             #pragma multi_compile_fog
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
@@ -43,6 +47,8 @@ Shader "Ultrakillstyle/SurfaceURP"
                 float _LightBands;
                 float _AmbientBoost;
                 float _ShadowFloor;
+                float _LocalLightMax;
+                float _Cull;
             CBUFFER_END
 
             struct Attributes
@@ -77,12 +83,12 @@ Shader "Ultrakillstyle/SurfaceURP"
                 return o;
             }
 
-            half4 frag(Varyings i) : SV_Target
+            half4 frag(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : SV_Target
             {
                 float4 albedo = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv) * _BaseColor;
                 float3 emission = SAMPLE_TEXTURE2D(_EmissionMap, sampler_EmissionMap, i.uv).rgb * _EmissionColor.rgb;
 
-                float3 n = normalize(i.normalWS);
+                float3 n = normalize(i.normalWS) * IS_FRONT_VFACE(face, 1.0, -1.0);
                 float bands = max(2.0, _LightBands);
 
                 float4 shadowCoord = TransformWorldToShadowCoord(i.positionWS);
@@ -91,15 +97,19 @@ Shader "Ultrakillstyle/SurfaceURP"
                 lit = floor(lit * bands + 0.5) / bands;
                 float3 light = mainLight.color * lit;
 
-                #ifdef _ADDITIONAL_LIGHTS
-                uint count = GetAdditionalLightsCount();
-                for (uint li = 0u; li < count; li++)
-                {
-                    Light l = GetAdditionalLight(li, i.positionWS);
-                    float a = saturate(dot(n, l.direction)) * l.distanceAttenuation * l.shadowAttenuation;
-                    a = floor(a * bands + 0.5) / bands;
-                    light += l.color * a;
-                }
+                #if defined(_ADDITIONAL_LIGHTS) || USE_CLUSTER_LIGHT_LOOP
+                InputData inputData = (InputData)0;
+                inputData.positionWS = i.positionWS;
+                inputData.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(i.positionCS);
+
+                uint lightCount = GetAdditionalLightsCount();
+                LIGHT_LOOP_BEGIN(lightCount)
+                    Light l = GetAdditionalLight(lightIndex, i.positionWS);
+                    float power = max(0.0001, max(l.color.r, max(l.color.g, l.color.b)));
+                    float a = saturate(dot(n, l.direction) * 0.75 + 0.25) * l.distanceAttenuation * l.shadowAttenuation * power;
+                    a = floor(min(a, _LocalLightMax) * bands + 0.5) / bands;
+                    light += l.color / power * a;
+                LIGHT_LOOP_END
                 #endif
 
                 float3 ambient = SampleSH(n) * _AmbientBoost;

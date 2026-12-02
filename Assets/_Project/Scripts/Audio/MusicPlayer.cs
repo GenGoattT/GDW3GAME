@@ -4,6 +4,7 @@ using UnityEngine;
 
 namespace Project.Audio
 {
+    // plays the level music with fades
     public class MusicPlayer : MonoBehaviour
     {
         [SerializeField] private AudioClip track;
@@ -14,14 +15,18 @@ namespace Project.Audio
         [Header("Ducking")]
         [SerializeField, Range(0f, 1f)] private float duckWhileTalking = 0.5f;
         [SerializeField] private float duckSpeed = 3f;
+        [SerializeField] private float muteSpeed = 5f;
 
         private AudioSource source;
         private float duck = 1f;
         private bool fading;
+        private float muteLevel = 1f;
 
         public AudioClip Track => track;
+        public bool Muted { get; set; }
+        public float Volume => volume;
 
-        private void Awake()
+        void Awake()
         {
             source = gameObject.AddComponent<AudioSource>();
             source.loop = true;
@@ -31,11 +36,12 @@ namespace Project.Audio
             source.ignoreListenerPause = true;
         }
 
-        private void Start()
+        void Start()
         {
             if (playOnStart) Play(track);
         }
 
+        // start a song
         public void Play(AudioClip clip)
         {
             if (clip == null) return;
@@ -46,27 +52,32 @@ namespace Project.Audio
             StartCoroutine(FadeTo(volume, fadeInTime));
         }
 
+        // fade out and stop
         public void Stop(float fadeOut = 1.5f)
         {
             StopAllCoroutines();
             StartCoroutine(FadeTo(0f, fadeOut, true));
         }
 
+        // used by the pause menu
         public void SetVolume(float value)
         {
             volume = Mathf.Clamp01(value);
-            if (!fading) source.volume = volume * duck;
+            if (!fading) source.volume = volume * duck * muteLevel;
         }
 
-        private void Update()
+        void Update()
         {
             DialogueDirector director = DialogueDirector.Instance;
             float target = director != null && director.IsBusy ? duckWhileTalking : 1f;
             duck = Mathf.MoveTowards(duck, target, duckSpeed * Time.unscaledDeltaTime);
 
-            if (!fading && source.isPlaying) source.volume = volume * duck;
+            muteLevel = Mathf.MoveTowards(muteLevel, Muted ? 0f : 1f, muteSpeed * Time.unscaledDeltaTime);
+
+            if (!fading && source.isPlaying) source.volume = volume * duck * muteLevel;
         }
 
+        // fade the volume over time
         private IEnumerator FadeTo(float target, float time, bool stopAfter = false)
         {
             fading = true;

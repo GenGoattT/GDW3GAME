@@ -1,0 +1,96 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Backdrop Greek
+  m_Shader: {fileID: 4800000, guid: 6f3b48b536273284ab0891570cc01118, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _CloudsTex:
+        m_Texture: {fileID: 2800000, guid: a8e13c2490db9174696865483869a062, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _EmbersTex:
+        m_Texture: {fileID: 2800000, guid: b2fa79c5f83c90a4caf2b1ea8b48fea0, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _GlintsTex:
+        m_Texture: {fileID: 2800000, guid: 51af1959fbe880148bf12648bf622e2d, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _HaloTex:
+        m_Texture: {fileID: 2800000, guid: 0c9bfbfe5a8913c48bf13a5d420090c5, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MainTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _PillarTex:
+        m_Texture: {fileID: 2800000, guid: 286246a78001ea140b73715d6a27c57e, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _RaysTex:
+        m_Texture: {fileID: 2800000, guid: df0dc19cd876f9748b6a2cfea5a3a5e3, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SeaTex:
+        m_Texture: {fileID: 2800000, guid: 67dd9593107f356459ad7f3208c71ef4, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ShadeTex:
+        m_Texture: {fileID: 2800000, guid: 8e4d2f9601e1cfb489697b9db685f76c, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ShineTex:
+        m_Texture: {fileID: 2800000, guid: cb553bdbbfa416042a705c9f741d77da, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SkyTex:
+        m_Texture: {fileID: 2800000, guid: fd5fe10532d1b1a4eb30ae8557a2c82a, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SunTex:
+        m_Texture: {fileID: 2800000, guid: 8ee5b4debae52e84f9636673682b88d8, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _TempleTex:
+        m_Texture: {fileID: 2800000, guid: a8de451e16e253e4b8a2b20b2606e2f5, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _Clock: 0
+    - _ColorMask: 15
+    - _ColorSteps: 14
+    - _Fade: 1
+    - _Power: 1
+    - _ScanlineStrength: 0.15
+    - _Stencil: 0
+    - _StencilComp: 8
+    - _StencilOp: 0
+    - _StencilReadMask: 255
+    - _StencilWriteMask: 255
+    - _TargetHeight: 270
+    m_Colors:
+    - _GlowA: {r: 1, g: 0.72156864, b: 0.3019608, a: 1}
+    - _GlowB: {r: 0.9098039, g: 0.33333334, b: 0.18431373, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

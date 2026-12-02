@@ -1,0 +1,128 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 71ecfdba5d0c4de2a8f1f407c4134331, type: 3}
+  m_Name: Theme_Norse
+  m_EditorClassIdentifier: 
+  renownLabel: RENOWN
+  resultsHeading: THE NORNS WEAVE YOUR FATE
+  braidCutLabel: THREADS CUT
+  ornament: 0
+  accent: {r: 0.549, g: 0.8196, b: 1, a: 1}
+  backdrop: {r: 0.0196, g: 0.0314, b: 0.0588, a: 1}
+  threadColor: {r: 1, g: 0.8, b: 0.4196, a: 1}
+  cutColor: {r: 1, g: 0.251, b: 0.2, a: 1}
+  particleGravity: -420
+  particleAspect: 2.6
+  ringSprite: {fileID: 21300000, guid: ad5173802980a0a4d90aa293c6718732, type: 3}
+  backdropMaterial: {fileID: 2100000, guid: dc6d745da85dbeb419924f8f2a30b421, type: 2}
+  tiers:
+  - name: SMOULDERING
+    color: {r: 0.6039, g: 0.6627, b: 0.7373, a: 1}
+    glyph: {fileID: 21300000, guid: cd50318ef839ced4baee7200901084ac, type: 3}
+  - name: BLOOD-SWORN
+    color: {r: 0.4353, g: 0.7804, b: 0.9098, a: 1}
+    glyph: {fileID: 21300000, guid: 953922625c7b44c4eb28ecdfade9abd9, type: 3}
+  - name: BERSERK
+    color: {r: 0.302, g: 0.8902, b: 0.7569, a: 1}
+    glyph: {fileID: 21300000, guid: 128665f994e308140b078af1d9bd6635, type: 3}
+  - name: STORMBORN
+    color: {r: 0.6549, g: 0.5451, b: 1, a: 1}
+    glyph: {fileID: 21300000, guid: df73fbd53243b5c48bf60d549461328c, type: 3}
+  - name: GOD-TOUCHED
+    color: {r: 1, g: 0.7608, b: 0.302, a: 1}
+    glyph: {fileID: 21300000, guid: c4c8ba9c7b7ea944e810c73c9d7297a1, type: 3}
+  - name: RAGNAROK
+    color: {r: 1, g: 0.3529, b: 0.2118, a: 1}
+    glyph: {fileID: 21300000, guid: 2ee1a4f63c5b5984ba233dc7c285d7ac, type: 3}
+  verdicts:
+  - name: FORGOTTEN
+    epitaph: No song will carry your name.
+    color: {r: 0.5216, g: 0.5725, b: 0.6392, a: 1}
+    glyph: {fileID: 21300000, guid: 35adf58819e17884785c237bdc0f1ffc, type: 3}
+    strokes: 2
+  - name: THRALL
+    epitaph: You lived. The skalds shrug.
+    color: {r: 0.6235, g: 0.7059, b: 0.7804, a: 1}
+    glyph: {fileID: 21300000, guid: 953922625c7b44c4eb28ecdfade9abd9, type: 3}
+    strokes: 3
+  - name: KARL
+    epitaph: A tale worth one horn of mead.
+    color: {r: 0.4353, g: 0.7804, b: 0.9098, a: 1}
+    glyph: {fileID: 21300000, guid: 0cb18f1333b4da242bda9b5c586f358b, type: 3}
+    strokes: 3
+  - name: JARL
+    epitaph: The hall falls quiet when you are named.
+    color: {r: 0.302, g: 0.8902, b: 0.7569, a: 1}
+    glyph: {fileID: 21300000, guid: 6ce2224aa1abf494da78b817ade09b7d, type: 3}
+    strokes: 3
+  - name: EINHERJAR
+    epitaph: The Valkyries argue over who carries you.
+    color: {r: 1, g: 0.7608, b: 0.302, a: 1}
+    glyph: {fileID: 21300000, guid: 18628a3c1eb3ecf4288c64df5c6f6308, type: 3}
+    strokes: 4
+  - name: FATEBREAKER
+    epitaph: Even the Norns set down their thread.
+    color: {r: 1, g: 0.4157, b: 0.2392, a: 1}
+    glyph: {fileID: 21300000, guid: 2ee1a4f63c5b5984ba233dc7c285d7ac, type: 3}
+    strokes: 4
+  judges:
+  - name: URD
+    craft: what you suffered
+    thread: 2
+    color: {r: 1, g: 0.4196, b: 0.3686, a: 1}
+  - name: VERDANDI
+    craft: what you became
+    thread: 0
+    color: {r: 1, g: 0.8, b: 0.4196, a: 1}
+  - name: SKULD
+    craft: what you owe
+    thread: 1
+    color: {r: 0.4863, g: 0.7843, b: 1, a: 1}
+  deedLabels:
+  - deed: 1
+    label: SLAIN
+  - deed: 2
+    label: SHARD-PIERCED
+  - deed: 3
+    label: VALKYRIE'S DIVE
+  - deed: 4
+    label: WIRE-TORN
+  - deed: 5
+    label: STAKED
+  - deed: 6
+    label: WALL-BROKEN
+  - deed: 7
+    label: SKULL TOLL
+  - deed: 8
+    label: FENRIR'S BIND
+  - deed: 9
+    label: THREAD-CUT
+  - deed: 20
+    label: GIANT-FELLED
+  - deed: 30
+    label: RAVEN-BORNE
+  - deed: 31
+    label: ICE RUNNER
+  - deed: 32
+    label: GALE STEP
+  - deed: 33
+    label: HEIMDALL'S EYE
+  - deed: 34
+    label: FACE TO FACE
+  - deed: 35
+    label: TWO-HANDED TALE
+  - deed: 36
+    label: HEL'S DOORSTEP
+  - deed: 37
+    label: REAPING
+  - deed: 50
+    label: HALL SILENCED

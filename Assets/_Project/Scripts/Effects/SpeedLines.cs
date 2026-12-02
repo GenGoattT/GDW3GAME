@@ -5,6 +5,7 @@ using MinMaxGradient = UnityEngine.ParticleSystem.MinMaxGradient;
 
 namespace Project.Effects
 {
+    // anime style speed lines on the screen edges when moving fast
     public class SpeedLines : MonoBehaviour
     {
         [Header("References")]
@@ -37,7 +38,6 @@ namespace Project.Effects
 
         private ParticleSystem system;
         private Camera viewCamera;
-        private Texture2D ownedTexture;
         private Material ownedMaterial;
         private float intensity;
         private bool wasDashing;
@@ -53,14 +53,14 @@ namespace Project.Effects
 
             if (lineMaterial == null)
             {
-                ownedTexture = VFXTextures.CreateSoftDot(64, 0.05f, 1.5f);
-                ownedMaterial = VFXMaterials.CreateParticleMaterial(ownedTexture, true, "SpeedLine");
+                ownedMaterial = VFXMaterials.CreateParticleMaterial(Resources.Load<Texture2D>("VFX/SpeedLineDot"), true, "SpeedLine");
                 lineMaterial = ownedMaterial;
             }
 
             Build();
         }
 
+        // make the lines
         private void Build()
         {
             GameObject go = new GameObject("SpeedLinesFX");
@@ -150,6 +150,7 @@ namespace Project.Effects
             return lastAspect;
         }
 
+        // show more lines the faster we go
         private void Update()
         {
             if (system == null) return;
@@ -189,7 +190,6 @@ namespace Project.Effects
         private void OnDestroy()
         {
             if (ownedMaterial != null) Destroy(ownedMaterial);
-            if (ownedTexture != null) Destroy(ownedTexture);
         }
     }
 }

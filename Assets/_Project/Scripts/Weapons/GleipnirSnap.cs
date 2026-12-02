@@ -6,8 +6,14 @@ using UnityEngine;
 using Project.Combat;
 using Project.Enemies;
 
+// handles what happens when two stakes get connected
+// both in the same enemy = squeezes it
+// enemy + enemy = they get yanked together
+// enemy + wall = enemy gets pulled into the wall
+// wall + wall = makes a tripwire
 public class GleipnirSnap : MonoBehaviour
 {
+    // tweakable values for the snap, set on the shotgun
     [Serializable]
     public class Settings
     {
@@ -35,6 +41,7 @@ public class GleipnirSnap : MonoBehaviour
         public AudioClip tripwireClip;
     }
 
+    // info about one thing being pulled
     private class Pull
     {
         public Transform root;
@@ -51,6 +58,7 @@ public class GleipnirSnap : MonoBehaviour
     private GleipnirWire wire;
     private Color color;
 
+    // starts a snap between two stakes
     public static void Begin(GleipnirStake first, GleipnirStake second, Settings settings)
     {
         GameObject go = new GameObject("GleipnirSnap");
@@ -64,6 +72,7 @@ public class GleipnirSnap : MonoBehaviour
         s.StartCoroutine(s.Run());
     }
 
+    // tighten the wire first, then pick which snap to do based on where the stakes are
     private IEnumerator Run()
     {
         if (!Valid(a) || !Valid(b))
@@ -100,6 +109,7 @@ public class GleipnirSnap : MonoBehaviour
         bool aEnemy = a.State == GleipnirStake.StakeState.InEnemy;
         bool bEnemy = b.State == GleipnirStake.StakeState.InEnemy;
 
+        // both stakes ended up in the same enemy
         if (aEnemy && bEnemy && a.VictimTransform == b.VictimTransform)
         {
             yield return Constrict();
@@ -122,11 +132,13 @@ public class GleipnirSnap : MonoBehaviour
         Finish();
     }
 
+    // stake still exists and hasnt broken
     private static bool Valid(GleipnirStake s)
     {
         return s != null && s.IsValid;
     }
 
+    // both stakes in one enemy, the wire squeezes it for damage
     private IEnumerator Constrict()
     {
         Vector3 p = (a.transform.position + b.transform.position) * 0.5f;
@@ -142,13 +154,14 @@ public class GleipnirSnap : MonoBehaviour
 
         if (d != null && !d.IsDead)
         {
-            d.TakeDamage(settings.sameEnemyDamage, p, Vector3.up);
+            d.TakeDamage(settings.sameEnemyDamage, p, Vector3.up, HitSource.Constrict);
             ImpactFX(p, Vector3.up, d.IsDead, 1f);
         }
         a.Consume();
         b.Consume();
     }
 
+    // sets up an enemy to be pulled toward a point
     private Pull MakePull(GleipnirStake s, Vector3 targetCenter)
     {
         Transform root = s.Enemy != null ? s.Enemy.transform : s.VictimTransform;
@@ -167,12 +180,14 @@ public class GleipnirSnap : MonoBehaviour
         return p;
     }
 
+    // rough size of an enemy so they dont end up inside each other
     private static float Radius(Transform root)
     {
         Bounds b = GetBounds(root);
         return Mathf.Max(0.3f, Mathf.Max(b.extents.x, b.extents.z));
     }
 
+    // combined bounds of all renderers on an object
     private static Bounds GetBounds(Transform root)
     {
         bool has = false;
@@ -209,6 +224,7 @@ public class GleipnirSnap : MonoBehaviour
         return b;
     }
 
+    // drags the enemy into the wall the other stake is in
     private IEnumerator PullToWall(GleipnirStake enemyStake, GleipnirStake wallStake)
     {
         Transform root = enemyStake.Enemy != null ? enemyStake.Enemy.transform : enemyStake.VictimTransform;
@@ -220,7 +236,7 @@ public class GleipnirSnap : MonoBehaviour
 
         Vector3 hitPoint = wallStake.SurfacePoint + n * 0.2f;
         float dmg = Mathf.Min(settings.impactMaxDamage, settings.impactBaseDamage + p.travel * settings.impactDamagePerMeter);
-        bool killed = Smash(p, dmg, hitPoint, -n);
+        bool killed = Smash(p, dmg, hitPoint, -n, HitSource.SnapWall);
         ImpactFX(hitPoint, n, killed, Mathf.Clamp01(p.travel / 20f));
 
         enemyStake.Consume();
@@ -229,6 +245,7 @@ public class GleipnirSnap : MonoBehaviour
         yield return Settle(new[] { p }, n.y < 0.5f);
     }
 
+    // yanks both enemies into each other (fenrirs bind)
     private IEnumerator PullTogether()
     {
         Transform ra = a.Enemy != null ? a.Enemy.transform : a.VictimTransform;
@@ -252,8 +269,8 @@ public class GleipnirSnap : MonoBehaviour
         float travel = pa.travel + pb.travel;
         float dmg = Mathf.Min(settings.impactMaxDamage, settings.impactBaseDamage + travel * settings.impactDamagePerMeter);
         Vector3 hitPoint = mid + shift;
-        bool killedA = Smash(pa, dmg, hitPoint, dir);
-        bool killedB = Smash(pb, dmg, hitPoint, -dir);
+        bool killedA = Smash(pa, dmg, hitPoint, dir, HitSource.SnapCollide);
+        bool killedB = Smash(pb, dmg, hitPoint, -dir, HitSource.SnapCollide);
         ImpactFX(hitPoint, Vector3.up, killedA || killedB, Mathf.Clamp01(travel / 20f) + 0.3f);
 
         a.Consume();
@@ -262,6 +279,7 @@ public class GleipnirSnap : MonoBehaviour
         yield return Settle(pulls, true);
     }
 
+    // moves the pulled enemies each frame until they hit something
     private IEnumerator MovePulls(Pull[] pulls, float maxTravel)
     {
         float duration = Mathf.Clamp(maxTravel / settings.pullSpeed, settings.minPullTime, settings.maxPullTime);
@@ -290,13 +308,15 @@ public class GleipnirSnap : MonoBehaviour
         }
     }
 
-    private bool Smash(Pull p, float dmg, Vector3 point, Vector3 dir)
+    // deals impact damage, returns true if it killed
+    private bool Smash(Pull p, float dmg, Vector3 point, Vector3 dir, HitSource source)
     {
         if (p.damageable == null || p.damageable.IsDead) return false;
-        p.damageable.TakeDamage(dmg, point, dir);
+        p.damageable.TakeDamage(dmg, point, dir, source);
         return p.damageable.IsDead;
     }
 
+    // sparks, shake and sound for an impact
     private void ImpactFX(Vector3 p, Vector3 n, bool killed, float power)
     {
         wire.Hide();
@@ -325,6 +345,7 @@ public class GleipnirSnap : MonoBehaviour
         }
     }
 
+    // keeps them pinned for a moment if needed, then drops them to the ground
     private IEnumerator Settle(Pull[] pulls, bool pin)
     {
         if (pin) yield return new WaitForSeconds(settings.pinTime);
@@ -386,6 +407,7 @@ public class GleipnirSnap : MonoBehaviour
         }
     }
 
+    // raycast down to find the floor under something
     private static float FindGround(Transform root)
     {
         Vector3 origin = GetBounds(root).center;
@@ -401,6 +423,7 @@ public class GleipnirSnap : MonoBehaviour
         return float.NaN;
     }
 
+    // two wall stakes make a wire that damages enemies walking through it
     private IEnumerator Tripwire()
     {
         Dictionary<IDamageable, float> nextHit = new Dictionary<IDamageable, float>();
@@ -428,7 +451,7 @@ public class GleipnirSnap : MonoBehaviour
                 Vector3 cp = ClosestOnSegment(pa, pb, c.bounds.center);
                 Vector3 dir = (c.bounds.center - cp);
                 dir = dir.sqrMagnitude > 0.0001f ? dir.normalized : Vector3.up;
-                d.TakeDamage(settings.tripwireDamage, cp, dir);
+                d.TakeDamage(settings.tripwireDamage, cp, dir, HitSource.Tripwire);
                 bool killed = d.IsDead;
 
                 wire.Twang(0.35f);
@@ -451,6 +474,7 @@ public class GleipnirSnap : MonoBehaviour
         if (b != null) b.Break(true);
     }
 
+    // closest point on a line segment, used for the tripwire
     private static Vector3 ClosestOnSegment(Vector3 a, Vector3 b, Vector3 p)
     {
         Vector3 ab = b - a;
@@ -458,8 +482,10 @@ public class GleipnirSnap : MonoBehaviour
         return a + ab * t;
     }
 
+    // remove stakes and this object when the snap is done
     private void Finish()
     {
+        //Debug.Log("finished " + name);
         if (a != null && !a.IsFinished) a.Break(false);
         if (b != null && !b.IsFinished) b.Break(false);
         Destroy(gameObject);

@@ -6,12 +6,13 @@ using UnityEngine.Events;
 
 namespace Project.Tutorial
 {
+    // a gate that sinks into the ground when its tutorial step is done
     public class TutorialGate : MonoBehaviour
     {
-        [SerializeField] private float sinkDepth = 0f;
-        [SerializeField] private float openTime = 1.1f;
-        [SerializeField] private float rumbleStrength = 0.25f;
-        [SerializeField] private bool hideWhenOpen = true;
+        public float sinkDepth = 0f;
+        public float openTime = 1.1f;
+        public float rumbleStrength = 0.25f;
+        public bool hideWhenOpen = true;
 
         [Header("Inspector Hooks")]
         public UnityEvent onOpened;
@@ -21,11 +22,12 @@ namespace Project.Tutorial
 
         public bool IsOpen => open;
 
-        private void Awake()
+        void Awake()
         {
             closedPosition = transform.position;
         }
 
+        // sink the gate
         public void Open()
         {
             if (open) return;
@@ -33,6 +35,7 @@ namespace Project.Tutorial
             StartCoroutine(Sink());
         }
 
+        // put the gate back up
         public void Close()
         {
             StopAllCoroutines();
@@ -41,6 +44,7 @@ namespace Project.Tutorial
             SetSolid(true);
         }
 
+        // move it down over time then turn off its collision
         private IEnumerator Sink()
         {
             float depth = sinkDepth > 0f ? sinkDepth : MeasureHeight() + 0.5f;
@@ -64,6 +68,7 @@ namespace Project.Tutorial
             onOpened?.Invoke();
         }
 
+        // how far down it needs to go
         private float MeasureHeight()
         {
             Collider col = GetComponentInChildren<Collider>();

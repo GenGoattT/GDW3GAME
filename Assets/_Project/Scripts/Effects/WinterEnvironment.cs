@@ -3,6 +3,7 @@ using UnityEngine.Rendering;
 
 namespace Project.Effects
 {
+    // sets up the fog and lighting for the snow level
     public class WinterEnvironment : MonoBehaviour
     {
         [SerializeField] private bool applyOnStart = true;
@@ -28,11 +29,12 @@ namespace Project.Effects
         [SerializeField] private Light sun;
         [SerializeField] private Color sunColor = new Color(0.85f, 0.9f, 1f, 1f);
 
-        private void Start()
+        void Start()
         {
             if (applyOnStart) Apply();
         }
 
+        // apply fog and ambient settings
         [ContextMenu("Apply Now")]
         public void Apply()
         {

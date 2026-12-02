@@ -3,66 +3,68 @@ using Project.Tutorial;
 
 namespace Project.Player
 {
+    // player movement, ultrakill style
+    // running, jumping, sliding, dashing and wall jumps using a CharacterController
     [RequireComponent(typeof(CharacterController))]
     public class PlayerMovement : MonoBehaviour
     {
         [Header("References")]
-        [SerializeField] private Transform cameraHolder;
-        [SerializeField] private PlayerCamera playerCamera;
+        public Transform cameraHolder;
+        public PlayerCamera playerCamera;
 
         [Header("Input (Legacy Input Manager)")]
         [Tooltip("Jump uses the default 'Jump' input axis (Space).")]
-        [SerializeField] private KeyCode dashKey = KeyCode.LeftShift;
-        [SerializeField] private KeyCode slideKey = KeyCode.LeftControl;
+        public KeyCode dashKey = KeyCode.LeftShift;
+        public KeyCode slideKey = KeyCode.LeftControl;
 
         [Header("Ground Movement")]
-        [SerializeField] private float moveSpeed = 9f;
-        [SerializeField] private float groundAcceleration = 14f;
-        [SerializeField] private float groundFriction = 8f;
+        public float moveSpeed = 9f;
+        public float groundAcceleration = 14f;
+        public float groundFriction = 8f;
 
         [Header("Air Movement")]
         [Tooltip("Air movement uses Quake-style acceleration, which is what makes strafing/bunny-hopping gain speed like in Ultrakill.")]
-        [SerializeField] private float airAcceleration = 50f;
-        [SerializeField] private float airSpeedCap = 1.6f;
-        [SerializeField] private float airControl = 1f;
+        public float airAcceleration = 50f;
+        public float airSpeedCap = 1.6f;
+        public float airControl = 1f;
 
         [Header("Jump")]
-        [SerializeField] private float jumpForce = 8f;
-        [SerializeField] private float coyoteTime = 0.12f;
-        [SerializeField] private float jumpBufferTime = 0.12f;
-        [SerializeField] private float gravity = -28f;
-        [SerializeField] private float fallMultiplier = 1.6f;
+        public float jumpForce = 8f;
+        public float coyoteTime = 0.12f;
+        public float jumpBufferTime = 0.12f;
+        public float gravity = -28f;
+        public float fallMultiplier = 1.6f;
 
         [Header("Wall Jump")]
-        [SerializeField] private float wallJumpForce = 9.5f;
-        [SerializeField] private float wallJumpPush = 11f;
-        [SerializeField] private int maxWallJumps = 3;
-        [SerializeField] private float wallContactGrace = 0.12f;
-        [SerializeField] private float wallMaxNormalY = 0.3f;
+        public float wallJumpForce = 9.5f;
+        public float wallJumpPush = 11f;
+        public int maxWallJumps = 3;
+        public float wallContactGrace = 0.12f;
+        public float wallMaxNormalY = 0.3f;
 
         [Header("Dash")]
-        [SerializeField] private float dashSpeed = 22f;
-        [SerializeField] private float dashDuration = 0.18f;
+        public float dashSpeed = 22f;
+        public float dashDuration = 0.18f;
         [SerializeField] public int maxDashCharges = 1;
         [Tooltip("Charges also slowly regenerate mid-air on this cooldown so you're never permanently stuck without one during a long fall. Landing always fully refills.")]
         [SerializeField] public float dashRegenTime = 0.6f;
-        [SerializeField] private float dashUpwardBoost = 1f;
+        public float dashUpwardBoost = 1f;
 
         [Header("Speed Limit")]
         [Tooltip("Hard cap on horizontal speed, applied every frame after all movement/slide/dash logic. Set to 0 to disable.")]
-        [SerializeField] private float maxHorizontalSpeed = 16f;
+        public float maxHorizontalSpeed = 16f;
 
         [Header("Slide")]
-        [SerializeField] private float slideSpeedBoost = 1.35f;
-        [SerializeField] private float slideImpulse = 14f;
-        [SerializeField] private float slideFriction = 1.5f;
-        [SerializeField] private float minSlideSpeed = 4f;
-        [SerializeField] private float slideHopBoost = 1.1f;
-        [SerializeField] private float standingHeight = 2f;
-        [SerializeField] private float slidingHeight = 1f;
-        [SerializeField] private float slideEnterSnap = 0.7f;
-        [SerializeField] private float slideEnterHeightSpeed = 40f;
-        [SerializeField] private float crouchTransitionSpeed = 10f;
+        public float slideSpeedBoost = 1.35f;
+        public float slideImpulse = 14f;
+        public float slideFriction = 1.5f;
+        public float minSlideSpeed = 4f;
+        public float slideHopBoost = 1.1f;
+        public float standingHeight = 2f;
+        public float slidingHeight = 1f;
+        public float slideEnterSnap = 0.7f;
+        public float slideEnterHeightSpeed = 40f;
+        public float crouchTransitionSpeed = 10f;
 
         private CharacterController controller;
 
@@ -87,14 +89,15 @@ namespace Project.Player
         private float wallContactTimer;
         private int wallJumpsUsed;
 
-        public bool IsSliding => isSliding;
-        public bool IsDashing => isDashing || MovementLocked;
-        public bool IsGrounded => isGrounded;
-        public int WallJumpsRemaining => Mathf.Max(0, maxWallJumps - wallJumpsUsed);
-        public Vector3 HorizontalVelocity => new Vector3(velocity.x, 0f, velocity.z);
+        public bool IsSliding { get { return isSliding; } }
+        public bool IsDashing { get { return isDashing || MovementLocked; } }
+        public bool IsGrounded { get { return isGrounded; } }
+        public int WallJumpsRemaining { get { return Mathf.Max(0, maxWallJumps - wallJumpsUsed); } }
+        public Vector3 HorizontalVelocity { get { return new Vector3(velocity.x, 0f, velocity.z); } }
         public bool MovementLocked { get; private set; }
-        public CharacterController Controller => controller;
+        public CharacterController Controller { get { return controller; } }
 
+        // used by the shard zip so it can move the player itself
         public void LockMovement()
         {
             MovementLocked = true;
@@ -104,6 +107,7 @@ namespace Project.Player
             verticalVelocity = 0f;
         }
 
+        // gives control back and launches the player (bounce after the zip)
         public void UnlockMovement(Vector3 launchVelocity, bool refreshMobility)
         {
             MovementLocked = false;
@@ -118,7 +122,8 @@ namespace Project.Player
             }
         }
 
-        private void Awake()
+        // grab references
+        void Awake()
         {
             controller = GetComponent<CharacterController>();
             currentHeight = standingHeight;
@@ -127,7 +132,8 @@ namespace Project.Player
             dashCharges = maxDashCharges;
         }
 
-        private void Update()
+        // main movement loop, order matters here
+        void Update()
         {
             if (MovementLocked)
             {
@@ -164,6 +170,7 @@ namespace Project.Player
             wasGroundedLastFrame = isGrounded;
         }
 
+        // are we on the ground this frame
         private void CheckGround()
         {
             isGrounded = controller.isGrounded;
@@ -183,6 +190,7 @@ namespace Project.Player
             }
         }
 
+        // coyote time, jump buffer and cooldowns
         private void HandleTimers()
         {
             if (Input.GetButtonDown("Jump"))
@@ -203,6 +211,7 @@ namespace Project.Player
             }
         }
 
+        // direction the player wants to move from WASD
         private Vector3 GetWishDir()
         {
             float h = Input.GetAxisRaw("Horizontal");
@@ -212,6 +221,7 @@ namespace Project.Player
             return wish.sqrMagnitude > 1f ? wish.normalized : wish;
         }
 
+        // regular running and air control
         private void NormalMove()
         {
             Vector3 wishDir = GetWishDir();
@@ -229,6 +239,7 @@ namespace Project.Player
             TryJump();
         }
 
+        // jump if we are grounded or still in coyote time
         private void TryJump()
         {
             if (jumpBufferTimer > 0f && coyoteTimer > 0f)
@@ -240,6 +251,7 @@ namespace Project.Player
             }
         }
 
+        // quake style acceleration
         private void Accelerate(Vector3 wishDir, float wishSpeed, float accel)
         {
             if (wishDir.sqrMagnitude < 0.0001f) return;
@@ -257,6 +269,7 @@ namespace Project.Player
             velocity.z = horizontalVel.z;
         }
 
+        // slows the player down on the ground
         private void ApplyFriction(float friction)
         {
             Vector3 horizontalVel = new Vector3(velocity.x, 0f, velocity.z);
@@ -276,6 +289,7 @@ namespace Project.Player
             velocity.z *= scale;
         }
 
+        // hold ctrl to slide
         private void HandleSlideInput()
         {
             bool slideKeyHeld = Input.GetKey(slideKey);
@@ -307,6 +321,7 @@ namespace Project.Player
             }
         }
 
+        // start a slide in the direction we are moving
         private void StartSlide()
         {
             isSliding = true;
@@ -331,12 +346,14 @@ namespace Project.Player
             ActionFeed.Raise(PlayerAction.Slide, this);
         }
 
+        // stop sliding and stand back up
         private void EndSlide()
         {
             isSliding = false;
             if (playerCamera != null) playerCamera.OnSlideEnd();
         }
 
+        // keep sliding forward, you can jump out of it
         private void SlideMove()
         {
             ApplyFriction(slideFriction);
@@ -345,6 +362,7 @@ namespace Project.Player
             Accelerate(wishDir, moveSpeed * slideSpeedBoost, groundAcceleration * 0.25f);
         }
 
+        // shift to dash
         private void HandleDashInput()
         {
             if (isDashing)
@@ -371,6 +389,7 @@ namespace Project.Player
             }
         }
 
+        // quick burst of speed in the move direction
         private void StartDash()
         {
             Vector3 wishDir = GetWishDir();
@@ -392,6 +411,7 @@ namespace Project.Player
             ActionFeed.Raise(PlayerAction.Dash, this);
         }
 
+        // move during the dash, ignores gravity
         private void DashMove()
         {
             velocity.x = dashDirection.x * dashSpeed;
@@ -399,6 +419,7 @@ namespace Project.Player
             verticalVelocity = Mathf.Lerp(verticalVelocity, 0f, Time.deltaTime * 4f);
         }
 
+        // remember walls we touch for wall jumping
         private void OnControllerColliderHit(ControllerColliderHit hit)
         {
             if (isGrounded) return;
@@ -410,6 +431,7 @@ namespace Project.Player
             wallContactTimer = wallContactGrace;
         }
 
+        // jump off a wall while in the air
         private void HandleWallJump()
         {
             if (isGrounded || coyoteTimer > 0f) return;
@@ -435,6 +457,7 @@ namespace Project.Player
             ActionFeed.Raise(PlayerAction.WallJump, this);
         }
 
+        // gravity, a bit stronger when falling
         private void ApplyGravity()
         {
             if (isDashing)
@@ -456,6 +479,7 @@ namespace Project.Player
             velocity.y = verticalVelocity;
         }
 
+        // dont let the player go infinitely fast
         private void ClampHorizontalSpeed()
         {
             if (maxHorizontalSpeed <= 0f) return;
@@ -470,6 +494,7 @@ namespace Project.Player
             }
         }
 
+        // shrink the collider while sliding
         private void UpdateCrouchHeight()
         {
             float targetHeight = isSliding ? slidingHeight : standingHeight;

@@ -6,6 +6,7 @@ using UnityEngine.SceneManagement;
 
 namespace Project.Audio
 {
+    // footsteps, jump, dash, slide and hurt sounds for the player
     [RequireComponent(typeof(PlayerMovement))]
     public class PlayerAudio : MonoBehaviour
     {
@@ -23,6 +24,7 @@ namespace Project.Audio
         private AudioSource slideSource;
         private float slideVolume;
 
+        // adds itself to the player automatically
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
         {
@@ -31,7 +33,7 @@ namespace Project.Audio
             AttachToPlayers();
         }
 
-        private static void OnSceneLoaded(Scene scene, LoadSceneMode mode) => AttachToPlayers();
+        private static void OnSceneLoaded(Scene scene, LoadSceneMode mode) { AttachToPlayers(); }
 
         private static void AttachToPlayers()
         {
@@ -41,13 +43,14 @@ namespace Project.Audio
             }
         }
 
-        private void Awake()
+        void Awake()
         {
             movement = GetComponent<PlayerMovement>();
             health = GetComponent<Health>();
             BuildSlideSource();
         }
 
+        // looping sound for sliding
         private void BuildSlideSource()
         {
             if (!GameAudio.TryGetEntry(SfxId.SlideLoop, out SoundBank.Entry entry)) return;
@@ -61,6 +64,7 @@ namespace Project.Audio
             slideVolume = entry.volume;
         }
 
+        // fade the slide loop in and out
         private void TickSlideLoop()
         {
             if (slideSource == null) return;
@@ -74,18 +78,19 @@ namespace Project.Audio
             else if (slideSource.volume <= 0.001f && slideSource.isPlaying) slideSource.Stop();
         }
 
-        private void OnEnable()
+        void OnEnable()
         {
             ActionFeed.Raised += OnAction;
             if (health != null) health.Damaged += OnHurt;
         }
 
-        private void OnDisable()
+        void OnDisable()
         {
             ActionFeed.Raised -= OnAction;
             if (health != null) health.Damaged -= OnHurt;
         }
 
+        // play a sound for movement actions
         private void OnAction(PlayerAction action, Object source)
         {
             switch (action)
@@ -98,12 +103,13 @@ namespace Project.Audio
             }
         }
 
+        // hurt sound
         private void OnHurt(float amount, Vector3 point, Vector3 direction)
         {
             GameAudio.Play(SfxId.PlayerHurt);
         }
 
-        private void Update()
+        void Update()
         {
             bool grounded = movement.IsGrounded;
 
@@ -126,6 +132,7 @@ namespace Project.Audio
             TickSlideLoop();
         }
 
+        // footstep every few meters while on the ground
         private void TickFootsteps(bool grounded)
         {
             float speed = movement.HorizontalVelocity.magnitude;

@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.Rendering;
 
+// a glowing wire drawn between two points, used for tethers and the snap
 public class GleipnirWire : MonoBehaviour
 {
     private const int Points = 28;
@@ -12,6 +13,7 @@ public class GleipnirWire : MonoBehaviour
     private float phase;
     private readonly Keyframe[] keys = new Keyframe[Points];
 
+    // makes a new wire object
     public static GleipnirWire Create(string name, Color color, float width)
     {
         GameObject go = new GameObject(name);
@@ -30,16 +32,19 @@ public class GleipnirWire : MonoBehaviour
         return w;
     }
 
+    // makes the wire wobble
     public void Twang(float amount)
     {
         vibration = Mathf.Max(vibration, amount);
     }
 
+    // turn the wire off
     public void Hide()
     {
         if (line != null) line.enabled = false;
     }
 
+    // draws the wire with a bit of sag in the middle
     public void Draw(Vector3 a, Vector3 b, float sag, float alpha, float widthScale, float brightness)
     {
         line.enabled = alpha > 0.001f;
@@ -82,7 +87,8 @@ public class GleipnirWire : MonoBehaviour
         line.colorGradient = g;
     }
 
-    private void Update()
+    // calm the wobble down over time
+    void Update()
     {
         float dt = Time.unscaledDeltaTime;
         phase += dt * 48f;
@@ -90,6 +96,7 @@ public class GleipnirWire : MonoBehaviour
     }
 }
 
+// the wire shots from the primary fire, shoots out then fades
 public class GleipnirRibbon : MonoBehaviour
 {
     private const int Points = 18;
@@ -109,6 +116,7 @@ public class GleipnirRibbon : MonoBehaviour
     private float timer;
     private readonly Keyframe[] keys = new Keyframe[Points];
 
+    // spawns one wire shot
     public static void Shoot(Vector3 start, Vector3 end, Color color, float width, float extendTime, float holdTime, float fadeTime, float wiggle)
     {
         GameObject go = new GameObject("GleipnirRibbon");
@@ -140,7 +148,8 @@ public class GleipnirRibbon : MonoBehaviour
         r.Render();
     }
 
-    private void Update()
+    // extend, hold, then fade out
+    void Update()
     {
         timer += Time.deltaTime;
         if (timer >= extendTime + holdTime + fadeTime)
@@ -151,6 +160,7 @@ public class GleipnirRibbon : MonoBehaviour
         Render();
     }
 
+    // update the line points
     private void Render()
     {
         float grow = Mathf.Clamp01(timer / extendTime);

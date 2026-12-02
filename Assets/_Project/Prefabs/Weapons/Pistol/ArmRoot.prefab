@@ -1,5 +1,96 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!1 &3436398952540109126
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2127367297498074370}
+  - component: {fileID: 137851783884935493}
+  m_Layer: 0
+  m_Name: MuzzleFlash
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2127367297498074370
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3436398952540109126}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 4324023315485793203}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!212 &137851783884935493
+SpriteRenderer:
+  serializedVersion: 2
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3436398952540109126}
+  m_Enabled: 0
+  m_CastShadows: 0
+  m_ReceiveShadows: 0
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 0
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 643caf010002ad64caf4c4b263a9d90d, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 0
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_Sprite: {fileID: 21300000, guid: 5cf9aba96f66e984e975b70c4b868dfa, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_FlipX: 0
+  m_FlipY: 0
+  m_DrawMode: 0
+  m_Size: {x: 1, y: 1}
+  m_AdaptiveModeThreshold: 0.5
+  m_SpriteTileMode: 0
+  m_WasSpriteAssigned: 1
+  m_SpriteSortPoint: 0
 --- !u!1 &5366967801682290218
 GameObject:
   m_ObjectHideFlags: 0
@@ -11,6 +102,7 @@ GameObject:
   - component: {fileID: 4324023315485793203}
   - component: {fileID: 2919710252241378317}
   - component: {fileID: 7198346391570444843}
+  - component: {fileID: 8324971166238854784}
   m_Layer: 0
   m_Name: ArmRoot
   m_TagString: Untagged
@@ -32,6 +124,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 3689983248946775711}
+  - {fileID: 2127367297498074370}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &2919710252241378317
@@ -60,13 +153,18 @@ MonoBehaviour:
   aimAssistRadius: 0.2
   hitMask:
     serializedVersion: 2
-    m_Bits: 128
+    m_Bits: 4294967295
+  impactMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
   fireAnimationState: Right Arm_Shoot
   tracerMaterial: {fileID: 10302, guid: 0000000000000000f000000000000000, type: 0}
   tracerColor: {r: 1, g: 0.85, b: 0.4, a: 1}
   tracerWidth: 0.05
   tracerDuration: 0.12
   impactEffect: {fileID: 0}
+  hasShardAltFire: 1
+  fireClip: {fileID: 0}
 --- !u!114 &7198346391570444843
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -85,6 +183,42 @@ MonoBehaviour:
   idleWhileAirborne: 1
   idleWhileSliding: 1
   lockAnimatedRoot: 1
+--- !u!114 &8324971166238854784
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5366967801682290218}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c9f3fa6dd65bf7649883798718b73ef0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PistolFX
+  fireColor: {r: 1, g: 0.72, b: 0.28, a: 1}
+  bloodColor: {r: 0.75, g: 0.1, b: 0.08, a: 1}
+  killColor: {r: 1, g: 0.35, b: 0.25, a: 1}
+  smokeColor: {r: 0.6, g: 0.6, b: 0.66, a: 0.35}
+  dustColor: {r: 0.75, g: 0.8, b: 0.9, a: 0.6}
+  hitPullback: 0.4
+  flash: {fileID: 137851783884935493}
+  flashSize: 0.5
+  flashTime: 0.06
+  recoilKick: 0.05
+  recoilPitch: 5
+  recoilRoll: 3
+  recoilReturn: 18
+  fireShake: 0.55
+  hitShake: 0.9
+  killShake: 2.2
+  fireFov: 92
+  killFov: 96
+  hitStop: 0.02
+  killStop: 0.07
+  coreWidth: 0.025
+  glowWidth: 0.16
+  coreTime: 0.07
+  glowTime: 0.16
 --- !u!1001 &6093027732209246499
 PrefabInstance:
   m_ObjectHideFlags: 0

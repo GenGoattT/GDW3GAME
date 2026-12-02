@@ -4,6 +4,7 @@ using UnityEngine;
 
 namespace Project.Dialogue
 {
+    // higher priority interrupts lower
     public enum DialoguePriority
     {
         Ambient = 0,
@@ -11,6 +12,7 @@ namespace Project.Dialogue
         Critical = 2
     }
 
+    // one line of dialogue
     [Serializable]
     public class DialogueLine
     {
@@ -21,6 +23,7 @@ namespace Project.Dialogue
         [Min(0f)] public float holdOverride;
     }
 
+    // a list of lines that play in order
     [CreateAssetMenu(menuName = "Stories End/Dialogue/Sequence", fileName = "Seq_")]
     public class DialogueSequence : ScriptableObject
     {
@@ -28,9 +31,9 @@ namespace Project.Dialogue
         [SerializeField] private bool interruptible = true;
         [SerializeField] private List<DialogueLine> lines = new List<DialogueLine>();
 
-        public DialoguePriority Priority => priority;
-        public bool Interruptible => interruptible;
-        public IReadOnlyList<DialogueLine> Lines => lines;
-        public bool IsEmpty => lines == null || lines.Count == 0;
+        public DialoguePriority Priority { get { return priority; } }
+        public bool Interruptible { get { return interruptible; } }
+        public IReadOnlyList<DialogueLine> Lines { get { return lines; } }
+        public bool IsEmpty { get { return lines == null || lines.Count == 0; } }
     }
 }

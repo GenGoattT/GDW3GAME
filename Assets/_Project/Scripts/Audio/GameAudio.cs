@@ -3,6 +3,7 @@ using UnityEngine;
 
 namespace Project.Audio
 {
+    // plays sound effects from the sound bank using a pool of audio sources
     public class GameAudio : MonoBehaviour
     {
         private const string BankResource = "Audio/SoundBank";
@@ -51,6 +52,7 @@ namespace Project.Audio
             }
         }
 
+        // look up a sound in the bank
         public static bool TryGetEntry(SfxId id, out SoundBank.Entry entry)
         {
             entry = null;
@@ -62,6 +64,7 @@ namespace Project.Audio
 
         public static void Play(SfxId id, Vector3 position, float volumeScale = 1f) => Play(null, id, position, volumeScale, true);
 
+        // play a sound at a position, a clip set on the weapon overrides the bank
         public static void Play(AudioClip overrideClip, SfxId id, Vector3 position, float volumeScale = 1f)
             => Play(overrideClip, id, position, volumeScale, true);
 
@@ -93,6 +96,7 @@ namespace Project.Audio
             source.Play();
         }
 
+        // random clip that isnt the same as last time
         private AudioClip Pick(SfxId id, AudioClip[] clips)
         {
             if (clips.Length == 1) return clips[0];
@@ -104,6 +108,7 @@ namespace Project.Audio
             return clips[pick];
         }
 
+        // grab the next free audio source
         private AudioSource NextSource()
         {
             for (int i = 0; i < pool.Count; i++)

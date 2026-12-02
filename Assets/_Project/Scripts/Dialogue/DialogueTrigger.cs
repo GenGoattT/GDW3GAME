@@ -5,8 +5,10 @@ using UnityEngine.Events;
 
 namespace Project.Dialogue
 {
+    // plays dialogue when the player walks in
     public class DialogueTrigger : PlayerZone
     {
+        // if the dialogue can play again
         public enum ReplayRule
         {
             EveryTime,
@@ -39,13 +41,15 @@ namespace Project.Dialogue
             set => sequence = value;
         }
 
-        private void Start()
+        // Start is called before the first frame update
+        void Start()
         {
             if (playOnStart) Play();
         }
 
         protected override void OnPlayerEntered()
         {
+            //Debug.Log("player entered " + name);
             if (!playOnStart) Play();
         }
 
@@ -80,6 +84,7 @@ namespace Project.Dialogue
                 && DialogueMemory.HasHeard(Key);
         }
 
+        // check the replay rule and flags
         private bool CanPlay()
         {
             if (!DialogueMemory.HasFlag(requiresFlag)) return false;
@@ -105,8 +110,9 @@ namespace Project.Dialogue
 
         private void Finish()
         {
+            //Debug.Log("finished " + name);
             DialogueMemory.SetFlag(setsFlagWhenDone);
-            onFinished?.Invoke();
+            if (onFinished != null) onFinished.Invoke();
         }
     }
 }

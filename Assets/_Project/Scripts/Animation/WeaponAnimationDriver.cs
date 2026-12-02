@@ -1,14 +1,15 @@
 using UnityEngine;
 using Project.Player;
 
+// sends the player speed to the arm/gun animator
 public class WeaponAnimationDriver : MonoBehaviour
 {
-    [SerializeField] private Animator animator;
-    [SerializeField] private string speedParameter = "Speed";
-    [SerializeField] private float speedDampTime = 0.08f;
-    [SerializeField] private bool idleWhileAirborne = true;
-    [SerializeField] private bool idleWhileSliding = true;
-    [SerializeField] private bool lockAnimatedRoot = true;
+    public Animator animator;
+    public string speedParameter = "Speed";
+    public float speedDampTime = 0.08f;
+    public bool idleWhileAirborne = true;
+    public bool idleWhileSliding = true;
+    public bool lockAnimatedRoot = true;
 
     private PlayerMovement player;
     private int speedHash;
@@ -18,7 +19,8 @@ public class WeaponAnimationDriver : MonoBehaviour
     private Quaternion baseRotation;
     private Vector3 baseScale;
 
-    private void Awake()
+    // grab references
+    void Awake()
     {
         if (animator == null) animator = GetComponentInChildren<Animator>();
 
@@ -36,7 +38,8 @@ public class WeaponAnimationDriver : MonoBehaviour
         }
     }
 
-    private void Update()
+    // idle while in the air or sliding, otherwise use how fast we move
+    void Update()
     {
         if (animator == null || player == null) return;
 
@@ -48,7 +51,8 @@ public class WeaponAnimationDriver : MonoBehaviour
         animator.SetFloat(speedHash, speed, speedDampTime, Time.deltaTime);
     }
 
-    private void LateUpdate()
+    // stop the animation from moving the root object around
+    void LateUpdate()
     {
         if (!lockAnimatedRoot || animRoot == null) return;
 

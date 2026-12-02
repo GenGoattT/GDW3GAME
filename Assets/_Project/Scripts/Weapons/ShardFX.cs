@@ -1,20 +1,20 @@
 using UnityEngine;
 using UnityEngine.Rendering;
-using Project.Effects;
 
+// shared helper functions for effects (particles, flashes, shake) used by both weapons
 public static class ShardFX
 {
     private static Texture2D softDot;
     private static Texture2D ring;
     private static Material spriteMaterial;
     private static Material particleMaterial;
-    private static Mesh bladeMesh;
+    private static Texture2D beam;
 
     public static Texture2D SoftDot
     {
         get
         {
-            if (softDot == null) softDot = VFXTextures.CreateSoftDot(64, 0.05f, 1.6f);
+            if (softDot == null) softDot = Resources.Load<Texture2D>("VFX/SoftDot");
             return softDot;
         }
     }
@@ -23,29 +23,18 @@ public static class ShardFX
     {
         get
         {
-            if (ring != null) return ring;
-            int size = 128;
-            ring = new Texture2D(size, size, TextureFormat.RGBA32, true);
-            ring.name = "ShardRing";
-            ring.wrapMode = TextureWrapMode.Clamp;
-            Color32[] px = new Color32[size * size];
-            float c = (size - 1) * 0.5f;
-            for (int y = 0; y < size; y++)
-            {
-                for (int x = 0; x < size; x++)
-                {
-                    float dx = (x - c) / c;
-                    float dy = (y - c) / c;
-                    float diamond = Mathf.Abs(dx) + Mathf.Abs(dy);
-                    float edge = Mathf.Abs(diamond - 0.78f);
-                    float a = Mathf.Clamp01(1f - edge / 0.09f);
-                    a = a * a * (3f - 2f * a);
-                    px[y * size + x] = new Color32(255, 255, 255, (byte)(a * 255f));
-                }
-            }
-            ring.SetPixels32(px);
-            ring.Apply(true);
+            if (ring == null) ring = Resources.Load<Texture2D>("VFX/ShockRing");
             return ring;
+        }
+    }
+
+    // png used for every line and trail (wires, tracers, tethers)
+    public static Texture2D BeamTexture
+    {
+        get
+        {
+            if (beam == null) beam = Resources.Load<Texture2D>("VFX/Beam");
+            return beam;
         }
     }
 
@@ -53,7 +42,7 @@ public static class ShardFX
     {
         get
         {
-            if (spriteMaterial == null) spriteMaterial = new Material(Shader.Find("Sprites/Default")) { name = "ShardSprite" };
+            if (spriteMaterial == null) spriteMaterial = new Material(Shader.Find("Sprites/Default")) { name = "ShardSprite", mainTexture = BeamTexture };
             return spriteMaterial;
         }
     }
@@ -69,16 +58,7 @@ public static class ShardFX
         }
     }
 
-    public static Material CreateSolidMaterial(Color color)
-    {
-        Shader s = Shader.Find("Universal Render Pipeline/Unlit");
-        if (s == null) s = Shader.Find("Unlit/Color");
-        if (s == null) s = Shader.Find("Sprites/Default");
-        Material m = new Material(s) { name = "ShardCore" };
-        SetColor(m, color);
-        return m;
-    }
-
+    // additive glow material, can draw on top of everything
     public static Material CreateGlowMaterial(Texture tex, Color color, bool alwaysOnTop)
     {
         Material m;
@@ -99,49 +79,14 @@ public static class ShardFX
         return m;
     }
 
+    // sets colour on whatever property the shader uses
     public static void SetColor(Material m, Color c)
     {
         if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);
         if (m.HasProperty("_Color")) m.SetColor("_Color", c);
     }
 
-    public static Mesh BladeMesh
-    {
-        get
-        {
-            if (bladeMesh != null) return bladeMesh;
-
-            Vector3 tip = new Vector3(0f, 0f, 0.6f);
-            Vector3 tail = new Vector3(0f, 0f, -0.4f);
-            Vector3 l = new Vector3(-0.15f, 0f, 0.05f);
-            Vector3 r = new Vector3(0.15f, 0f, 0.05f);
-            Vector3 u = new Vector3(0f, 0.05f, 0.08f);
-            Vector3 d = new Vector3(0f, -0.05f, 0.08f);
-
-            Vector3[][] tris =
-            {
-                new[] { tip, u, r }, new[] { tip, r, d }, new[] { tip, d, l }, new[] { tip, l, u },
-                new[] { tail, r, u }, new[] { tail, d, r }, new[] { tail, l, d }, new[] { tail, u, l },
-            };
-
-            Vector3[] verts = new Vector3[24];
-            int[] idx = new int[24];
-            for (int i = 0; i < 8; i++)
-            {
-                for (int j = 0; j < 3; j++)
-                {
-                    verts[i * 3 + j] = tris[i][j];
-                    idx[i * 3 + j] = i * 3 + j;
-                }
-            }
-
-            bladeMesh = new Mesh { name = "ShardBlade", vertices = verts, triangles = idx };
-            bladeMesh.RecalculateNormals();
-            bladeMesh.RecalculateBounds();
-            return bladeMesh;
-        }
-    }
-
+    // a quad that always faces the camera
     public static GameObject CreateBillboard(string name, Transform parent, Texture tex, Color color, float size, bool alwaysOnTop)
     {
         GameObject q = GameObject.CreatePrimitive(PrimitiveType.Quad);
@@ -156,6 +101,7 @@ public static class ShardFX
         return q;
     }
 
+    // spawns a one off burst of particles
     public static void Burst(Vector3 pos, Vector3 dir, Color color, int count, float speed, float size, float life, float cone, float gravity, bool streaks)
     {
         if (count <= 0) return;
@@ -213,6 +159,7 @@ public static class ShardFX
         ps.Play();
     }
 
+    // expanding ring effect
     public static void Ring(Vector3 pos, Color color, float startSize, float endSize, float duration, bool alwaysOnTop)
     {
         GameObject go = new GameObject("ShardRing");
@@ -222,6 +169,7 @@ public static class ShardFX
         f.Init(q.transform, q.GetComponent<Renderer>().sharedMaterial, null, color, startSize, endSize, duration, 0f);
     }
 
+    // quick point light flash
     public static void Flash(Vector3 pos, Color color, float intensity, float range, float duration)
     {
         GameObject go = new GameObject("ShardFlash");
@@ -236,6 +184,7 @@ public static class ShardFX
         f.Init(null, null, pointLight, color, 1f, 1f, duration, intensity);
     }
 
+    // play a sound at a spot
     public static void Play(AudioClip clip, Vector3 pos, float volume)
     {
         if (clip == null) return;
@@ -253,11 +202,13 @@ public static class ShardFX
         }
     }
 
+    // shake the player camera
     public static void CameraShake(float strength, float duration)
     {
         if (PlayerCam != null) PlayerCam.Shake(strength, duration);
     }
 
+    // shake that gets weaker the further away the player is
     public static void CameraShakeAt(Vector3 pos, float strength, float duration, float falloff)
     {
         if (PlayerCam == null) return;
@@ -266,24 +217,15 @@ public static class ShardFX
         if (k > 0.05f) PlayerCam.Shake(strength * (0.35f + 0.65f * k), duration);
     }
 
+    // quick fov kick
     public static void CameraPunch(float fov, float hold)
     {
         if (PlayerCam != null) PlayerCam.PunchFov(fov, hold);
     }
 
-    public static Material CreateLitMaterial(Color color, float metallic, float smoothness)
-    {
-        Shader s = Shader.Find("Universal Render Pipeline/Lit");
-        if (s == null) s = Shader.Find("Standard");
-        Material m = new Material(s) { name = "WeaponMetal" };
-        SetColor(m, color);
-        if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", metallic);
-        if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", smoothness);
-        if (m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness", smoothness);
-        return m;
-    }
 }
 
+// grows and fades a ring/flash then removes it
 public class ShardFXFader : MonoBehaviour
 {
     private Transform quad;
@@ -296,6 +238,7 @@ public class ShardFXFader : MonoBehaviour
     private float startIntensity;
     private float timer;
 
+    // set up the fade
     public void Init(Transform quad, Material material, Light pointLight, Color color, float startSize, float endSize, float duration, float startIntensity)
     {
         this.quad = quad;
@@ -308,7 +251,8 @@ public class ShardFXFader : MonoBehaviour
         this.startIntensity = startIntensity;
     }
 
-    private void LateUpdate()
+    // face the camera, scale and fade
+    void LateUpdate()
     {
         timer += Time.unscaledDeltaTime;
         float t = Mathf.Clamp01(timer / duration);

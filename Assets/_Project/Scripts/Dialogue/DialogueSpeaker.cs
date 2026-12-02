@@ -2,6 +2,7 @@ using UnityEngine;
 
 namespace Project.Dialogue
 {
+    // a character that talks: name, colour and voice
     [CreateAssetMenu(menuName = "Stories End/Dialogue/Speaker", fileName = "Speaker_")]
     public class DialogueSpeaker : ScriptableObject
     {
@@ -22,14 +23,14 @@ namespace Project.Dialogue
 
         private AudioClip[] babbleClips;
 
-        public string DisplayName => displayName;
-        public Color NameColor => nameColor;
-        public Color TextColor => textColor;
-        public AudioClip Blip => blip;
-        public Vector2 BlipPitch => blipPitch;
-        public int CharactersPerBlip => charactersPerBlip;
-        public bool UsesBabble => blip == null && useBabble;
-        public float BabbleVolume => babbleVolume;
+        public string DisplayName { get { return displayName; } }
+        public Color NameColor { get { return nameColor; } }
+        public Color TextColor { get { return textColor; } }
+        public AudioClip Blip { get { return blip; } }
+        public Vector2 BlipPitch { get { return blipPitch; } }
+        public int CharactersPerBlip { get { return charactersPerBlip; } }
+        public bool UsesBabble { get { return blip == null && useBabble; } }
+        public float BabbleVolume { get { return babbleVolume; } }
 
         public AudioClip[] BabbleClips
         {
@@ -41,7 +42,7 @@ namespace Project.Dialogue
             }
         }
 
-        private void OnValidate()
+        void OnValidate()
         {
             babbleClips = null;
         }

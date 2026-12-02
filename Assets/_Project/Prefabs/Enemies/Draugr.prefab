@@ -126,7 +126,7 @@ MonoBehaviour:
   attackRange: 2.8
   windupTime: 0.2
   recoverTime: 0.35
-  damage: 20
+  damage: 15
   hitRadius: 1.3
   hitForwardOffset: 1.6
   hitHeight: 1.5

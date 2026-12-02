@@ -1,7 +1,4 @@
-using NUnit.Framework;
-using Project.Combat;
-using System.Collections.Generic;
-using System.Linq;
+using Project.Scoring;
 using UnityEngine;
 
 public class LevelExit : MonoBehaviour
@@ -30,13 +27,13 @@ public class LevelExit : MonoBehaviour
         }
     }
 
-    private void OnTriggerEnter(Collider other)
+    void OnTriggerEnter(Collider other)
     {
         // If the player is within the trigger range, the game ends
         if (other.CompareTag(playerTag) && gameManager.canExit == true)
         {
-            Debug.Log("Game Over");
-            Time.timeScale = 0.0f;
+            if (LevelRun.Instance != null) LevelRun.Instance.Finish();
+            else Time.timeScale = 0.0f;
         }
     }    
 }

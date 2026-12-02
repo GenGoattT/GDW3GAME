@@ -5,11 +5,14 @@ using UnityEngine.Rendering;
 using Project.Combat;
 using Project.Player;
 
+// grams edge right click
+// throw a sword shard, if it sticks in an enemy right click again to zip to it
+// zipping ends in a melee hit and bounces you back
 [RequireComponent(typeof(Weapon))]
 public class ShardAltFire : MonoBehaviour, IWeaponAltFire
 {
     [SerializeField] private SwordShard.Settings shard = new SwordShard.Settings();
-    [SerializeField] private float shardCooldown = 0.5f;
+    [SerializeField] private float shardCooldown = 1.5f;
     [SerializeField] private LayerMask hitMask = ~0;
 
     [SerializeField] private float zipSpeed = 80f;
@@ -23,7 +26,7 @@ public class ShardAltFire : MonoBehaviour, IWeaponAltFire
     [SerializeField] private float bounceUp = 10f;
     [SerializeField] private float bounceBack = 5f;
     [SerializeField] private float cancelCarrySpeed = 18f;
-    [SerializeField] private float afterZipCooldown = 0.3f;
+    [SerializeField] private float afterZipCooldown = 1.5f;
     [SerializeField] private string meleeAnimationState = "Melee";
     [SerializeField] private GameObject meleeImpactEffect;
 
@@ -47,19 +50,24 @@ public class ShardAltFire : MonoBehaviour, IWeaponAltFire
     private SwordShard activeShard;
     private LineRenderer tether;
     private float cooldownTimer;
+    private float cooldownLength = 1f;
     private bool zipping;
     private bool hitstopping;
     private float timeScaleBeforeHitstop = 1f;
 
-    public bool HasEmbeddedShard => activeShard != null && activeShard.IsEmbeddedInLivingEnemy;
-    public bool IsZipping => zipping;
+    // true when theres a shard stuck in a living enemy
+    public bool HasEmbeddedShard { get { return activeShard != null && activeShard.IsEmbeddedInLivingEnemy; } }
+    public bool IsZipping { get { return zipping; } }
+    public float AltReady01 { get { return cooldownTimer <= 0f ? 1f : 1f - cooldownTimer / Mathf.Max(0.01f, cooldownLength); } }
 
-    private void Awake()
+    // grab references
+    void Awake()
     {
         weapon = GetComponent<Weapon>();
         BuildTether();
     }
 
+    // the line from the gun to the shard
     private void BuildTether()
     {
         GameObject go = new GameObject("ShardTether");
@@ -75,16 +83,19 @@ public class ShardAltFire : MonoBehaviour, IWeaponAltFire
         tether.enabled = false;
     }
 
-    private void Update()
+    // cooldown
+    void Update()
     {
         if (cooldownTimer > 0f) cooldownTimer -= Time.deltaTime;
     }
 
-    private void LateUpdate()
+    // update the tether line
+    void LateUpdate()
     {
         UpdateTether();
     }
 
+    // only show the tether while a shard is stuck in an enemy
     private void UpdateTether()
     {
         bool show = HasEmbeddedShard;
@@ -124,11 +135,13 @@ public class ShardAltFire : MonoBehaviour, IWeaponAltFire
         tether.endWidth = w;
     }
 
+    // camera we aim from
     private Camera GetCamera()
     {
         return weapon.Manager != null && weapon.Manager.AimCamera != null ? weapon.Manager.AimCamera : Camera.main;
     }
 
+    // find the player and its camera
     private bool ResolvePlayer()
     {
         if (player != null) return true;
@@ -144,11 +157,13 @@ public class ShardAltFire : MonoBehaviour, IWeaponAltFire
         return true;
     }
 
+    // small helper for camera shake
     private void Shake(float strength, float duration)
     {
         if (playerCamera != null) playerCamera.Shake(strength, duration);
     }
 
+    // right click: zip if a shard is stuck, otherwise throw a new one
     public void TryAltFire()
     {
         if (zipping) return;
@@ -166,12 +181,14 @@ public class ShardAltFire : MonoBehaviour, IWeaponAltFire
         FireShard();
     }
 
+    // throws the shard toward whatever is in the middle of the screen
     private void FireShard()
     {
         Camera cam = GetCamera();
         if (cam == null) return;
 
         cooldownTimer = shardCooldown;
+        cooldownLength = shardCooldown;
 
         Ray ray = cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
         Vector3 aimPoint = ray.origin + ray.direction * shard.range;
@@ -202,11 +219,13 @@ public class ShardAltFire : MonoBehaviour, IWeaponAltFire
         activeShard.Embedded += OnShardEmbedded;
     }
 
+    // little shake when the shard sticks
     private void OnShardEmbedded(SwordShard s)
     {
         Shake(embedShake, 0.15f);
     }
 
+    // pulls the player to the shard, then melees and bounces back
     private IEnumerator ZipRoutine(SwordShard target)
     {
         zipping = true;
@@ -230,6 +249,7 @@ public class ShardAltFire : MonoBehaviour, IWeaponAltFire
         float stalled = 0f;
         bool arrived = false;
 
+        // move toward the shard every frame until we get there
         while (elapsed < zipMaxDuration)
         {
             if (target == null || !target.IsEmbeddedInLivingEnemy) break;
@@ -250,6 +270,7 @@ public class ShardAltFire : MonoBehaviour, IWeaponAltFire
             controller.Move(lastDir * step);
             float moved = (root.position - before).magnitude;
 
+            // if we're stuck on something for too long stop the zip
             if (moved < step * 0.2f)
             {
                 stalled += Time.deltaTime;
@@ -274,6 +295,7 @@ public class ShardAltFire : MonoBehaviour, IWeaponAltFire
             arrived = (target.transform.position - center).magnitude <= stallForgiveDistance;
         }
 
+        // made it, hit the enemy and bounce off
         if (arrived && target != null && target.IsEmbeddedInLivingEnemy)
         {
             bool killed = Melee(target, lastDir);
@@ -290,9 +312,11 @@ public class ShardAltFire : MonoBehaviour, IWeaponAltFire
 
         if (activeShard == target) activeShard = null;
         cooldownTimer = afterZipCooldown;
+        cooldownLength = afterZipCooldown;
         zipping = false;
     }
 
+    // the melee hit at the end of the zip, returns true if it killed
     private bool Melee(SwordShard target, Vector3 dir)
     {
         Vector3 point = target.transform.position;
@@ -301,7 +325,7 @@ public class ShardAltFire : MonoBehaviour, IWeaponAltFire
         target.Shatter(true);
 
         if (!weapon.PlayAnimationState(meleeAnimationState)) weapon.PlayFireAnimation();
-        victim.TakeDamage(meleeDamage, point, dir);
+        victim.TakeDamage(meleeDamage, point, dir, HitSource.ShardZip);
         bool killed = victim.IsDead;
 
         ShardFX.Burst(point, -dir, c, 45, 22f, 0.25f, 0.45f, 55f, 0.8f, true);
@@ -331,6 +355,7 @@ public class ShardAltFire : MonoBehaviour, IWeaponAltFire
         return killed;
     }
 
+    // short freeze after the melee
     private IEnumerator HitstopRoutine(float duration)
     {
         if (duration <= 0f || hitstopping || Time.timeScale <= 0f) yield break;
@@ -342,6 +367,7 @@ public class ShardAltFire : MonoBehaviour, IWeaponAltFire
         EndHitstop();
     }
 
+    // put time back to normal if we were the ones who slowed it
     private void EndHitstop()
     {
         if (!hitstopping) return;
@@ -349,6 +375,7 @@ public class ShardAltFire : MonoBehaviour, IWeaponAltFire
         if (Mathf.Approximately(Time.timeScale, hitstopScale)) Time.timeScale = timeScaleBeforeHitstop;
     }
 
+    // ignore the player's own colliders
     private bool IsIgnored(Collider col)
     {
         if (player != null && col.transform.IsChildOf(player.transform)) return true;
@@ -356,7 +383,8 @@ public class ShardAltFire : MonoBehaviour, IWeaponAltFire
         return false;
     }
 
-    private void OnDisable()
+    // clean up if the weapon gets swapped mid zip
+    void OnDisable()
     {
         EndHitstop();
         if (tether != null) tether.enabled = false;

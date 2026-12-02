@@ -5,6 +5,9 @@ using UnityEngine.Rendering;
 using Project.Combat;
 using Project.Player;
 
+// Gleipnir - the shotgun
+// left click fires a spread of wires, right click shoots a stake
+// two stakes connect and snap together (see GleipnirSnap)
 [RequireComponent(typeof(Weapon))]
 public class GleipnirShotgun : MonoBehaviour, IWeaponPrimaryFire, IWeaponAltFire
 {
@@ -12,7 +15,7 @@ public class GleipnirShotgun : MonoBehaviour, IWeaponPrimaryFire, IWeaponAltFire
     [SerializeField] private float spreadAngle = 30f;
     [SerializeField] private float verticalJitter = 1.2f;
     [SerializeField] private float range = 16f;
-    [SerializeField] private float damagePerWire = 7f;
+    [SerializeField] private float damagePerWire = 6f;
     [SerializeField] private float falloffStart = 6f;
     [SerializeField] private float minDamageScale = 0.35f;
     [SerializeField] private float aimAssistRadius = 0.3f;
@@ -24,7 +27,7 @@ public class GleipnirShotgun : MonoBehaviour, IWeaponPrimaryFire, IWeaponAltFire
 
     [SerializeField] private GleipnirStake.Settings stake = new GleipnirStake.Settings();
     [SerializeField] private GleipnirSnap.Settings snap = new GleipnirSnap.Settings();
-    [SerializeField] private float stakeCooldown = 0.7f;
+    [SerializeField] private float stakeCooldown = 1.25f;
     [SerializeField] private float tetherWidth = 0.06f;
 
     [SerializeField] private float fireShake = 2.2f;
@@ -44,6 +47,7 @@ public class GleipnirShotgun : MonoBehaviour, IWeaponPrimaryFire, IWeaponAltFire
     [SerializeField] private AudioClip stakeFireClip;
     [SerializeField] private AudioClip equipClip;
 
+    // adds up all the wires that hit the same enemy so we only damage it once
     private struct WireHit
     {
         public float damage;
@@ -59,7 +63,6 @@ public class GleipnirShotgun : MonoBehaviour, IWeaponPrimaryFire, IWeaponAltFire
     private Transform muzzle;
     private Transform spool;
     private Transform loadedStake;
-    private readonly List<Material> ownedMaterials = new List<Material>();
 
     private GleipnirWire tether;
     private GleipnirStake flyingStake;
@@ -76,9 +79,10 @@ public class GleipnirShotgun : MonoBehaviour, IWeaponPrimaryFire, IWeaponAltFire
     private float spoolSpeed;
     private float spoolAngle;
 
-    public float PrimaryCooldown => primaryCooldown;
+    public float PrimaryCooldown { get { return primaryCooldown; } }
 
-    private void Awake()
+    // grab references and build the gun model
+    void Awake()
     {
         weapon = GetComponent<Weapon>();
         if (buildModel) BuildModel();
@@ -87,87 +91,35 @@ public class GleipnirShotgun : MonoBehaviour, IWeaponPrimaryFire, IWeaponAltFire
         tether.transform.SetParent(transform, false);
     }
 
-    private void OnEnable()
+    // restart the equip animation every time the gun gets pulled out
+    void OnEnable()
     {
         equipT = 0f;
         GameAudio.Play(equipClip, SfxId.GleipnirEquip, transform.position, 0.8f);
     }
 
+    // spawns the gun model prefab from Resources/WeaponModels
     private void BuildModel()
     {
-        model = new GameObject("Model").transform;
-        model.SetParent(transform, false);
+        GameObject prefab = Resources.Load<GameObject>("WeaponModels/GleipnirModel");
+        if (prefab == null) return;
 
-        Material iron = Own(ShardFX.CreateLitMaterial(new Color(0.11f, 0.11f, 0.13f), 0.9f, 0.62f));
-        Material wood = Own(ShardFX.CreateLitMaterial(new Color(0.24f, 0.13f, 0.07f), 0f, 0.35f));
-        Material gold = Own(ShardFX.CreateSolidMaterial(Color.Lerp(wireColor, Color.white, 0.25f)));
-        Material steel = Own(ShardFX.CreateLitMaterial(new Color(0.35f, 0.35f, 0.38f), 1f, 0.75f));
+        model = Instantiate(prefab, transform, false).transform;
+        model.name = "Model";
+        foreach (Transform t in model.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = gameObject.layer;
 
-        Part(model, PrimitiveType.Cube, new Vector3(0f, 0f, 0f), Vector3.zero, new Vector3(0.11f, 0.12f, 0.26f), iron);
-        Part(model, PrimitiveType.Cylinder, new Vector3(-0.028f, 0.025f, 0.3f), new Vector3(90f, 0f, 0f), new Vector3(0.05f, 0.2f, 0.05f), iron);
-        Part(model, PrimitiveType.Cylinder, new Vector3(0.028f, 0.025f, 0.3f), new Vector3(90f, 0f, 0f), new Vector3(0.05f, 0.2f, 0.05f), iron);
-        Part(model, PrimitiveType.Cylinder, new Vector3(0f, 0.025f, 0.47f), new Vector3(90f, 0f, 0f), new Vector3(0.122f, 0.012f, 0.066f), gold);
-        Part(model, PrimitiveType.Cylinder, new Vector3(0f, 0.025f, 0.21f), new Vector3(90f, 0f, 0f), new Vector3(0.12f, 0.01f, 0.064f), gold);
-        Part(model, PrimitiveType.Cube, new Vector3(-0.056f, 0f, 0f), Vector3.zero, new Vector3(0.004f, 0.02f, 0.2f), gold);
-        Part(model, PrimitiveType.Cube, new Vector3(0.056f, 0f, 0f), Vector3.zero, new Vector3(0.004f, 0.02f, 0.2f), gold);
-        Part(model, PrimitiveType.Cube, new Vector3(0f, -0.11f, -0.06f), new Vector3(18f, 0f, 0f), new Vector3(0.065f, 0.16f, 0.08f), wood);
-        Part(model, PrimitiveType.Cube, new Vector3(0f, -0.02f, -0.2f), new Vector3(-5f, 0f, 0f), new Vector3(0.08f, 0.1f, 0.16f), wood);
-
-        spool = new GameObject("Spool").transform;
-        spool.SetParent(model, false);
-        spool.localPosition = new Vector3(0f, 0.095f, 0.02f);
-        Part(spool, PrimitiveType.Cylinder, Vector3.zero, new Vector3(0f, 0f, 90f), new Vector3(0.09f, 0.032f, 0.09f), gold);
-        Part(spool, PrimitiveType.Cylinder, new Vector3(-0.035f, 0f, 0f), new Vector3(0f, 0f, 90f), new Vector3(0.12f, 0.005f, 0.12f), steel);
-        Part(spool, PrimitiveType.Cylinder, new Vector3(0.035f, 0f, 0f), new Vector3(0f, 0f, 90f), new Vector3(0.12f, 0.005f, 0.12f), steel);
-        Part(spool, PrimitiveType.Cube, new Vector3(0f, 0.05f, 0f), Vector3.zero, new Vector3(0.06f, 0.012f, 0.012f), steel);
-
-        loadedStake = new GameObject("LoadedStake").transform;
-        loadedStake.SetParent(model, false);
-        loadedStake.localPosition = new Vector3(0f, -0.045f, 0.27f);
-        Part(loadedStake, PrimitiveType.Cylinder, Vector3.zero, new Vector3(90f, 0f, 0f), new Vector3(0.03f, 0.16f, 0.03f), steel);
-        Part(loadedStake, PrimitiveType.Cylinder, new Vector3(0f, 0f, -0.1f), new Vector3(90f, 0f, 0f), new Vector3(0.045f, 0.01f, 0.045f), gold);
-        GameObject tip = new GameObject("Tip");
-        tip.transform.SetParent(loadedStake, false);
-        tip.transform.localPosition = new Vector3(0f, 0f, 0.2f);
-        tip.transform.localRotation = Quaternion.Euler(0f, 0f, 45f);
-        tip.transform.localScale = new Vector3(0.2f, 0.6f, 0.13f);
-        tip.AddComponent<MeshFilter>().sharedMesh = ShardFX.BladeMesh;
-        MeshRenderer tr = tip.AddComponent<MeshRenderer>();
-        tr.sharedMaterial = steel;
-        tr.shadowCastingMode = ShadowCastingMode.Off;
-        tip.layer = gameObject.layer;
-
-        muzzle = new GameObject("Muzzle").transform;
-        muzzle.SetParent(model, false);
-        muzzle.localPosition = new Vector3(0f, 0.025f, 0.53f);
+        spool = model.Find("Spool");
+        loadedStake = model.Find("LoadedStake");
+        muzzle = model.Find("Muzzle");
     }
 
-    private Material Own(Material m)
-    {
-        ownedMaterials.Add(m);
-        return m;
-    }
-
-    private void Part(Transform parent, PrimitiveType type, Vector3 pos, Vector3 euler, Vector3 scale, Material mat)
-    {
-        GameObject p = GameObject.CreatePrimitive(type);
-        Destroy(p.GetComponent<Collider>());
-        p.layer = gameObject.layer;
-        p.transform.SetParent(parent, false);
-        p.transform.localPosition = pos;
-        p.transform.localRotation = Quaternion.Euler(euler);
-        p.transform.localScale = scale;
-        Renderer r = p.GetComponent<Renderer>();
-        r.sharedMaterial = mat;
-        r.shadowCastingMode = ShadowCastingMode.Off;
-        r.receiveShadows = false;
-    }
-
+    // camera we aim from
     private Camera GetCamera()
     {
         return weapon.Manager != null && weapon.Manager.AimCamera != null ? weapon.Manager.AimCamera : Camera.main;
     }
 
+    // find the player if we dont have it yet
     private void ResolvePlayer()
     {
         if (player != null) return;
@@ -176,6 +128,7 @@ public class GleipnirShotgun : MonoBehaviour, IWeaponPrimaryFire, IWeaponAltFire
         if (player == null) player = FindFirstObjectByType<PlayerMovement>();
     }
 
+    // dont let the wires hit the player or the gun itself
     private bool IsIgnored(Collider col)
     {
         if (player != null && col.transform.IsChildOf(player.transform)) return true;
@@ -183,11 +136,13 @@ public class GleipnirShotgun : MonoBehaviour, IWeaponPrimaryFire, IWeaponAltFire
         return false;
     }
 
+    // where the wires and stakes come out of
     private Vector3 MuzzlePos(Camera cam)
     {
         return muzzle != null ? muzzle.position : weapon.GetMuzzlePosition(cam);
     }
 
+    // left click - shoots all the wires in a fan and deals damage with falloff
     public void FirePrimary()
     {
         Camera cam = GetCamera();
@@ -237,7 +192,7 @@ public class GleipnirShotgun : MonoBehaviour, IWeaponPrimaryFire, IWeaponAltFire
         foreach (KeyValuePair<IDamageable, WireHit> kv in victims)
         {
             if (kv.Key.IsDead) continue;
-            kv.Key.TakeDamage(kv.Value.damage, kv.Value.point, kv.Value.dir);
+            kv.Key.TakeDamage(kv.Value.damage, kv.Value.point, kv.Value.dir, HitSource.Shotgun);
             total += kv.Value.damage;
             if (kv.Key.IsDead)
             {
@@ -269,6 +224,7 @@ public class GleipnirShotgun : MonoBehaviour, IWeaponPrimaryFire, IWeaponAltFire
         spoolSpeed += 1400f;
     }
 
+    // raycast for a single wire, also does a bit of aim assist on enemies
     private void Trace(Vector3 origin, Vector3 dir, out Vector3 end, out Vector3 normal, out IDamageable victim, out float dist, out bool hitSomething)
     {
         end = origin + dir * range;
@@ -311,6 +267,10 @@ public class GleipnirShotgun : MonoBehaviour, IWeaponPrimaryFire, IWeaponAltFire
         }
     }
 
+    // for the hud, 1 means a stake is ready
+    public float AltReady01 { get { return stakeTimer <= 0f ? 1f : 1f - stakeTimer / Mathf.Max(0.01f, stakeCooldown); } }
+
+    // right click - fires a stake if its off cooldown and no stake is in the air
     public void TryAltFire()
     {
         if (stakeTimer > 0f || flyingStake != null) return;
@@ -333,6 +293,7 @@ public class GleipnirShotgun : MonoBehaviour, IWeaponPrimaryFire, IWeaponAltFire
         Vector3 muzzlePos = MuzzlePos(cam);
         float travel = Vector3.Distance(muzzlePos, aimPoint);
         float time = travel / Mathf.Max(1f, stake.speed);
+        // aim a little higher to make up for the stake dropping
         aimPoint += Vector3.up * 0.5f * stake.gravity * time * time;
 
         Vector3 dir = aimPoint - muzzlePos;
@@ -360,16 +321,19 @@ public class GleipnirShotgun : MonoBehaviour, IWeaponPrimaryFire, IWeaponAltFire
         spoolSpeed += 900f;
     }
 
+    // lets us fire again once our stake lands or misses
     private void OnOwnStakeDone(GleipnirStake s)
     {
         if (this == null) return;
         if (flyingStake == s) flyingStake = null;
     }
 
+    // first stake becomes the armed one, the second one snaps them together
     private static void ResolveLanding(GleipnirStake landed, GleipnirSnap.Settings snapSettings)
     {
         GleipnirStake armed = GleipnirStake.Armed;
 
+        // already had an armed stake so start the snap
         if (armed != null && armed != landed && armed.IsValid)
         {
             armed.SetArmedVisual(false);
@@ -383,13 +347,15 @@ public class GleipnirShotgun : MonoBehaviour, IWeaponPrimaryFire, IWeaponAltFire
         ShardFX.Ring(landed.WireAttach, landed.GlowColor, 0.4f, 2.6f, 0.3f, true);
     }
 
+    // adds recoil to the gun model
     private void Kick(float back, float pitch)
     {
         recoilPos += new Vector3(Random.Range(-0.01f, 0.01f), back * 0.25f, -back);
         recoilRot += new Vector3(-pitch, Random.Range(-2.5f, 2.5f), Random.Range(-5f, 5f));
     }
 
-    private void Update()
+    // cooldown timers
+    void Update()
     {
         if (stakeTimer > 0f) stakeTimer -= Time.deltaTime;
         if (stakeTimer <= 0f && reloadAnim < 1f)
@@ -404,12 +370,14 @@ public class GleipnirShotgun : MonoBehaviour, IWeaponPrimaryFire, IWeaponAltFire
         }
     }
 
-    private void LateUpdate()
+    // model animation and the wire to the armed stake
+    void LateUpdate()
     {
         AnimateModel();
         DrawTether();
     }
 
+    // recoil, sway, bob, the spinning spool and the equip animation
     private void AnimateModel()
     {
         if (model == null) return;
@@ -458,6 +426,7 @@ public class GleipnirShotgun : MonoBehaviour, IWeaponPrimaryFire, IWeaponAltFire
         }
     }
 
+    // draws a wire from the gun to the stake that is waiting to be connected
     private void DrawTether()
     {
         if (tether == null) return;
@@ -492,14 +461,6 @@ public class GleipnirShotgun : MonoBehaviour, IWeaponPrimaryFire, IWeaponAltFire
         else
         {
             tether.Hide();
-        }
-    }
-
-    private void OnDestroy()
-    {
-        foreach (Material m in ownedMaterials)
-        {
-            if (m != null) Destroy(m);
         }
     }
 }

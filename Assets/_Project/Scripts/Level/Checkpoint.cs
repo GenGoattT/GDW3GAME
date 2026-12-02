@@ -9,7 +9,7 @@ public class Checkpoint : MonoBehaviour
 
     private CheckpointData oldData; //The script for the old data that the checkpoint will use
 
-    private void Awake()
+    void Awake()
     {
         //Finds the game manager object, and gets the script from it
         GameObject gameManagerObj = GameObject.Find("GameManager");
@@ -20,6 +20,7 @@ public class Checkpoint : MonoBehaviour
 
     }
 
+    // Update is called once per frame
     void Update()
     {
         //Test for player death to reset scene
@@ -53,7 +54,7 @@ public class Checkpoint : MonoBehaviour
     }
 
     //Detects when the player touches teh checkpoint
-    private void OnTriggerEnter(Collider other)
+    void OnTriggerEnter(Collider other)
     {
         if (other.CompareTag("Player"))
         {

@@ -1,5 +1,6 @@
 namespace Project.Dialogue
 {
+    // anything that can display dialogue
     public interface IDialogueView
     {
         void Open();

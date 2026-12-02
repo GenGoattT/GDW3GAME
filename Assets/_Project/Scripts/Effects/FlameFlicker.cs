@@ -2,6 +2,7 @@ using UnityEngine;
 
 namespace Project.Effects
 {
+    // flickers a light so torches and braziers look alive
     [RequireComponent(typeof(Light))]
     public class FlameFlicker : MonoBehaviour
     {
@@ -14,7 +15,7 @@ namespace Project.Effects
         private Vector3 basePosition;
         private float seed;
 
-        private void Awake()
+        void Awake()
         {
             lamp = GetComponent<Light>();
             baseIntensity = lamp.intensity;
@@ -22,7 +23,7 @@ namespace Project.Effects
             seed = Random.value * 100f;
         }
 
-        private void Update()
+        void Update()
         {
             float t = Time.time * speed;
             float n = Mathf.PerlinNoise(seed, t) - 0.5f;

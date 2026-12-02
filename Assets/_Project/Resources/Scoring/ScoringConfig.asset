@@ -1,0 +1,109 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1e563c038d694c21a1b7ac5a79049f0a, type: 3}
+  m_Name: ScoringConfig
+  m_EditorClassIdentifier: 
+  fallbackLevel:
+    sceneName: 
+    displayName: UNCHARTED LANDS
+    theme: {fileID: 11400000, guid: 0516f09e9ce9438f9ea2cc6c09ff2c9f, type: 2}
+    nextScene: 
+    playTitleDrop: 0
+    goldTime: 180
+    slowTime: 600
+    goldRenown: 3000
+    goldWounds: 10
+    worstWounds: 100
+  levels:
+  - sceneName: NORSETEST
+    displayName: THE FROZEN THRESHOLD
+    theme: {fileID: 11400000, guid: 0516f09e9ce9438f9ea2cc6c09ff2c9f, type: 2}
+    nextScene: 
+    playTitleDrop: 1
+    goldTime: 240
+    slowTime: 720
+    goldRenown: 3000
+    goldWounds: 10
+    worstWounds: 100
+  deedValues:
+  - deed: 1
+    renown: 100
+  - deed: 2
+    renown: 110
+  - deed: 3
+    renown: 150
+  - deed: 4
+    renown: 110
+  - deed: 5
+    renown: 130
+  - deed: 6
+    renown: 180
+  - deed: 7
+    renown: 220
+  - deed: 8
+    renown: 160
+  - deed: 9
+    renown: 170
+  - deed: 20
+    renown: 250
+  - deed: 30
+    renown: 40
+  - deed: 31
+    renown: 40
+  - deed: 32
+    renown: 50
+  - deed: 33
+    renown: 60
+  - deed: 34
+    renown: 30
+  - deed: 35
+    renown: 50
+  - deed: 36
+    renown: 80
+  - deed: 37
+    renown: 60
+  - deed: 50
+    renown: 200
+  defaultDeedValue: 50
+  multiKillWindow: 1.5
+  quickSwapWindow: 1.5
+  longRange: 30
+  pointBlankRange: 4
+  lastStandHealth: 0.3
+  heatPerTier: 240
+  heatPerDamage: 1
+  maxDamageCounted: 30
+  promotionHeadroom: 0.25
+  decayGrace: 2.5
+  decayPerSecond: {x: 0.08, y: 0.22}
+  tiersLostPerDamage: 0.03
+  tierMultipliers:
+  - 1
+  - 1.25
+  - 1.5
+  - 2
+  - 2.5
+  - 3
+  maxStrands: 5
+  multiplierPerStrand: 0.2
+  repeatMemory: 5
+  repeatFalloff: 0.7
+  minRepeatScale: 0.25
+  verdictThresholds:
+  - 0
+  - 0.3
+  - 0.5
+  - 0.68
+  - 0.85
+  - 0.999
+  deathPenalty: 0.06
+  maxDeathPenalty: 0.3

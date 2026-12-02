@@ -4,6 +4,7 @@ using UnityEngine;
 
 namespace Project.Audio
 {
+    // every sound effect in the game
     public enum SfxId
     {
         None = 0,
@@ -42,12 +43,28 @@ namespace Project.Audio
         GateOpen = 60,
         WallSlam = 63,
         ObjectiveStart = 61,
-        ObjectiveComplete = 62
+        ObjectiveComplete = 62,
+        StyleRankUp = 70,
+        StyleRankDown = 71,
+        BraidCut = 72,
+        DeedLand = 73,
+        FateThread = 74,
+        FateThreadTied = 75,
+        RuneCarve = 76,
+        Verdict = 77,
+        PistolHit = 80,
+        PistolKill = 81,
+        PistolImpact = 82,
+        TitleRise = 90,
+        TitleDrop = 91,
+        TitleEnd = 92
     }
 
+    // list of all sound effects with their clips and volume
     [CreateAssetMenu(menuName = "Stories End/Audio/Sound Bank", fileName = "SoundBank")]
     public class SoundBank : ScriptableObject
     {
+        // one sound effect
         [Serializable]
         public class Entry
         {
@@ -78,7 +95,7 @@ namespace Project.Audio
             return lookup.TryGetValue(id, out entry) && entry.clips != null && entry.clips.Length > 0;
         }
 
-        private void OnValidate()
+        void OnValidate()
         {
             lookup = null;
         }

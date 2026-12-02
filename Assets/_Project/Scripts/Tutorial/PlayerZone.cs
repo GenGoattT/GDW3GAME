@@ -3,12 +3,13 @@ using UnityEngine;
 
 namespace Project.Tutorial
 {
+    // base for trigger zones that do something when the player enters
     [RequireComponent(typeof(BoxCollider))]
     public abstract class PlayerZone : MonoBehaviour
     {
         private static PlayerMovement cachedPlayer;
 
-        [SerializeField] private bool zoneEnabled = true;
+        public bool zoneEnabled = true;
 
         private BoxCollider box;
         private bool playerInside;
@@ -21,6 +22,7 @@ namespace Project.Tutorial
             set => zoneEnabled = value;
         }
 
+        // make sure the collider is a trigger
         protected virtual void Reset()
         {
             BoxCollider b = GetComponent<BoxCollider>();
@@ -35,11 +37,12 @@ namespace Project.Tutorial
             box.isTrigger = true;
         }
 
-        private void OnTriggerEnter(Collider other)
+        void OnTriggerEnter(Collider other)
         {
             if (other.GetComponentInParent<PlayerMovement>() != null) MarkInside();
         }
 
+        // backup check in case the trigger event gets missed (like after a teleport)
         protected virtual void Update()
         {
             if (!zoneEnabled) return;
@@ -59,6 +62,7 @@ namespace Project.Tutorial
             if (zoneEnabled) OnPlayerEntered();
         }
 
+        // is the player inside the box
         private bool Contains(PlayerMovement player)
         {
             CharacterController controller = player.Controller;

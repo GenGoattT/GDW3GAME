@@ -5,6 +5,7 @@ using UnityEngine;
 
 namespace Project.Dialogue
 {
+    // plays dialogue sequences one at a time, higher priority lines can interrupt
     [DefaultExecutionOrder(-100)]
     public class DialogueDirector : MonoBehaviour
     {
@@ -51,6 +52,7 @@ namespace Project.Dialogue
         public bool IsBusy => current != null;
         public DialogueSequence Current => current?.sequence;
 
+        // find or create the director
         public static DialogueDirector Resolve()
         {
             if (Instance != null) return Instance;
@@ -81,6 +83,7 @@ namespace Project.Dialogue
             if (Instance == this) Instance = null;
         }
 
+        // Update is called once per frame
         private void Update()
         {
             if (skipKey != KeyCode.None && current != null && Input.GetKeyDown(skipKey))
@@ -90,6 +93,7 @@ namespace Project.Dialogue
                 StartNext();
         }
 
+        // queue up a sequence
         public void Play(DialogueSequence sequence, Action onDone = null, Action onStarted = null)
         {
             if (sequence == null || sequence.IsEmpty)
@@ -134,6 +138,28 @@ namespace Project.Dialogue
             Enqueue(request, false);
         }
 
+        // stops one sequence if its playing or waiting, returns true if it was
+        public bool Cancel(DialogueSequence sequence)
+        {
+            if (sequence == null) return false;
+
+            int waiting = queue.FindIndex(r => r.sequence == sequence);
+            if (waiting >= 0)
+            {
+                Request r = queue[waiting];
+                queue.RemoveAt(waiting);
+                Release(r);
+                return true;
+            }
+
+            if (current == null || current.sequence != sequence) return false;
+
+            Interrupt();
+            if (queue.Count == 0) view.Close();
+            return true;
+        }
+
+        // clear everything
         public void StopAll()
         {
             List<Request> pending = new List<Request>(queue);
@@ -153,6 +179,7 @@ namespace Project.Dialogue
             else queue.Insert(slot, request);
         }
 
+        // play the next thing in the queue
         private void StartNext()
         {
             while (queue.Count > 0)
@@ -173,6 +200,7 @@ namespace Project.Dialogue
             view.Close();
         }
 
+        // skip lines that waited too long
         private bool IsStale(Request request)
         {
             float waited = Time.unscaledTime - request.queuedAt;
@@ -209,6 +237,7 @@ namespace Project.Dialogue
             if (cut != null) Release(cut);
         }
 
+        // play each line in the sequence
         private IEnumerator RunSequence(Request request)
         {
             view.Open();
@@ -231,6 +260,7 @@ namespace Project.Dialogue
             if (current == null) StartNext();
         }
 
+        // type out a line with blips then hold it
         private IEnumerator RunLine(DialogueLine line, Request owner)
         {
             string text = line.text ?? string.Empty;
@@ -266,6 +296,7 @@ namespace Project.Dialogue
             voiceSource.Stop();
         }
 
+        // longer lines stay up longer
         private float HoldTimeFor(DialogueLine line, string text)
         {
             if (line.holdOverride > 0f) return line.holdOverride;
@@ -275,6 +306,7 @@ namespace Project.Dialogue
             return Mathf.Max(minimumHold, reading) + lingerAfterLine;
         }
 
+        // play a blip every few letters
         private int TickBlips(DialogueSpeaker speaker, string text, int lastBlipAt)
         {
             if (speaker == null) return lastBlipAt;

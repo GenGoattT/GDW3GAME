@@ -3,11 +3,13 @@ using UnityEngine;
 using Project.Player;
 using Project.Tutorial;
 
+// ids for each weapon
 public enum WeaponIds
 {
     PlaceHolderGun = 0,
     GleipnirShotgun = 1,
 }
+// handles input for the weapons and swapping between them
 public class WeaponManager : MonoBehaviour
 {
     [SerializeField] private WeaponData[] Weapons;
@@ -20,7 +22,8 @@ public class WeaponManager : MonoBehaviour
     public Camera AimCamera { get; private set; }
     public Transform PlayerRoot { get; private set; }
 
-    private void Awake()
+    // find the camera and player so the weapons can use them
+    void Awake()
     {
         PlayerCamera playerCam = GetComponentInParent<PlayerCamera>();
         if (playerCam == null) playerCam = FindFirstObjectByType<PlayerCamera>();
@@ -34,22 +37,27 @@ public class WeaponManager : MonoBehaviour
         if (player != null) PlayerRoot = player.transform;
     }
 
+    // start with the first weapon
     void Start()
     {
         PlayerSwapsWeapon(0);
     }
 
+    // Update is called once per frame
     void Update()
     {
+        // left click
         if (Input.GetMouseButtonDown(0))
         {
             PlayerTrysToFire();
         }
+        // right click
         if (Input.GetMouseButtonDown(1) && HeldWeapon != null)
         {
             HeldWeapon.PlayerTriesToAltFire();
             ActionFeed.Raise(PlayerAction.AltFire, HeldWeapon);
         }
+        // 1 and 2 swap weapons
         if (Input.GetKeyDown(KeyCode.Alpha1))
         {
             SwapFromInput(0);
@@ -70,6 +78,7 @@ public class WeaponManager : MonoBehaviour
         }
     }
 
+    // destroys the current weapon and spawns the new one
     void PlayerSwapsWeapon(int WeaponIndex)
     {
         if (Weapons == null || WeaponIndex < 0 || WeaponIndex >= Weapons.Length || Weapons[WeaponIndex].Object == null)

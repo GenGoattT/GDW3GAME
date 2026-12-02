@@ -3,6 +3,7 @@ using UnityEngine;
 
 namespace Project.Tutorial
 {
+    // things the player can do that the tutorial checks for
     public enum PlayerAction
     {
         Jump,
@@ -13,16 +14,18 @@ namespace Project.Tutorial
         AltFire,
         SwapWeapon,
         Kill,
-        Reach
+        Reach,
+        ViewWeapon
     }
 
+    // scripts raise actions here and the tutorial listens
     public static class ActionFeed
     {
         public static event Action<PlayerAction, UnityEngine.Object> Raised;
 
         public static void Raise(PlayerAction action, UnityEngine.Object source = null)
         {
-            Raised?.Invoke(action, source);
+            if (Raised != null) Raised.Invoke(action, source);
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

@@ -4,14 +4,15 @@ using Project.Combat;
 
 namespace Project.Enemies
 {
+    // ice block the giant throws at the player
     public class IceBlockProjectile : MonoBehaviour
     {
-        [SerializeField] private float damage = 30f;
-        [SerializeField] private float radius = 0.6f;
-        [SerializeField] private float lifetime = 8f;
-        [SerializeField] private float spinSpeed = 180f;
-        [SerializeField] private LayerMask hitMask = ~0;
-        [SerializeField] private GameObject shatterEffect;
+        public float damage = 30f;
+        public float radius = 0.6f;
+        public float lifetime = 8f;
+        public float spinSpeed = 180f;
+        public LayerMask hitMask = ~0;
+        public GameObject shatterEffect;
 
         private Vector3 velocity;
         private Vector3 gravity;
@@ -19,12 +20,14 @@ namespace Project.Enemies
         private Transform owner;
         private bool launched;
 
+        // attached to the giant's hand before the throw
         public void Hold(Transform parent)
         {
             launched = false;
             transform.SetParent(parent, true);
         }
 
+        // throw it with an arc
         public void Launch(Vector3 initialVelocity, Vector3 gravityVector, Transform thrower)
         {
             transform.SetParent(null, true);
@@ -36,7 +39,8 @@ namespace Project.Enemies
             Destroy(gameObject, lifetime);
         }
 
-        private void Update()
+        // move with gravity and check for hits
+        void Update()
         {
             if (!launched) return;
 
@@ -55,6 +59,7 @@ namespace Project.Enemies
             transform.Rotate(spinAxis, spinSpeed * dt, Space.World);
         }
 
+        // spherecast along the path, ignores the thrower and other enemies
         private bool TryFindHit(Vector3 direction, float distance, out RaycastHit best)
         {
             best = default;
@@ -76,6 +81,7 @@ namespace Project.Enemies
             return found;
         }
 
+        // damage whatever it hit and shatter
         private void Impact(RaycastHit hit)
         {
             IDamageable dmg = hit.collider.GetComponentInParent<IDamageable>();

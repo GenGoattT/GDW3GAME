@@ -5,32 +5,31 @@ using UnityEngine;
 using UnityEngine.Events;
 using Project.Enemies;
 using Project.Player;
+using Project.Scoring;
 
 namespace Project.Level
 {
+    // walls come up when the player walks in and go back down when all enemies are dead
     [RequireComponent(typeof(BoxCollider))]
     public class ArenaLockdown : MonoBehaviour
     {
         private enum ArenaState { Waiting, Locked, Cleared }
 
         [Header("Arena")]
-        [Tooltip("Place each wall where it should block the path. They stay hidden until the player crosses the trigger.")]
-        [SerializeField] private Transform[] walls;
-        [Tooltip("Leave empty to grab every enemy inside Enemy Search Bounds when the arena locks.")]
-        [SerializeField] private List<BaseEnemy> enemies = new List<BaseEnemy>();
-        [SerializeField] private Bounds enemySearchBounds = new Bounds(Vector3.zero, new Vector3(30f, 10f, 30f));
-        [Tooltip("Enemies stand still until the arena locks or they get shot.")]
-        [SerializeField] private bool holdEnemiesUntilLocked = true;
+        public Transform[] walls;
+        public List<BaseEnemy> enemies = new List<BaseEnemy>();
+        public Bounds enemySearchBounds = new Bounds(Vector3.zero, new Vector3(30f, 10f, 30f));
+        public bool holdEnemiesUntilLocked = true;
 
         [Header("Walls")]
-        [SerializeField] private float dropHeight = 10f;
-        [SerializeField] private float slamTime = 0.18f;
-        [SerializeField] private float openTime = 0.8f;
-        [SerializeField] private bool reopenWhenCleared = true;
+        public float dropHeight = 10f;
+        public float slamTime = 0.18f;
+        public float openTime = 0.8f;
+        public bool reopenWhenCleared = true;
 
         [Header("Feedback")]
-        [SerializeField] private float slamShakeStrength = 0.4f;
-        [SerializeField] private float slamShakeTime = 0.25f;
+        public float slamShakeStrength = 0.4f;
+        public float slamShakeTime = 0.25f;
 
         [Header("Inspector Hooks")]
         public UnityEvent onLocked;
@@ -39,7 +38,8 @@ namespace Project.Level
         private ArenaState state = ArenaState.Waiting;
         private Vector3[] closedPositions;
 
-        private void Awake()
+        // remember where the walls start and find the enemies inside
+        void Awake()
         {
             GetComponent<BoxCollider>().isTrigger = true;
 
@@ -55,17 +55,20 @@ namespace Project.Level
             SetEnemiesDormant(holdEnemiesUntilLocked);
         }
 
-        private void Update()
+        // check if the arena is cleared
+        void Update()
         {
             if (state != ArenaState.Locked || !AllEnemiesDead()) return;
 
             state = ArenaState.Cleared;
             onCleared?.Invoke();
+            CombatFeed.RaiseArenaCleared();
 
             if (reopenWhenCleared) StartCoroutine(MoveWalls(false));
         }
 
-        private void OnTriggerEnter(Collider other)
+        // player walked in, lock the arena and wake the enemies
+        void OnTriggerEnter(Collider other)
         {
             if (state != ArenaState.Waiting || !other.CompareTag("Player")) return;
 
@@ -75,6 +78,7 @@ namespace Project.Level
             StartCoroutine(MoveWalls(true));
         }
 
+        // put everything back (used when respawning)
         public void ResetArena()
         {
             StopAllCoroutines();
@@ -90,6 +94,7 @@ namespace Project.Level
             SetEnemiesDormant(holdEnemiesUntilLocked);
         }
 
+        // sleep/wake all the arena enemies
         private void SetEnemiesDormant(bool dormant)
         {
             foreach (BaseEnemy enemy in enemies)
@@ -98,6 +103,7 @@ namespace Project.Level
             }
         }
 
+        // any enemy inside the trigger belongs to this arena
         private void FindEnemiesInBounds()
         {
             Bounds worldBounds = new Bounds(transform.TransformPoint(enemySearchBounds.center), enemySearchBounds.size);
@@ -109,6 +115,7 @@ namespace Project.Level
             }
         }
 
+        // are they all dead
         private bool AllEnemiesDead()
         {
             foreach (BaseEnemy enemy in enemies)
@@ -118,6 +125,7 @@ namespace Project.Level
             return true;
         }
 
+        // raise or lower the walls
         private IEnumerator MoveWalls(bool closing)
         {
             Vector3 raise = Vector3.up * dropHeight;
@@ -181,7 +189,8 @@ namespace Project.Level
             if (cam != null) cam.Shake(slamShakeStrength, slamShakeTime);
         }
 
-        private void OnDrawGizmos()
+        // show the arena area in the editor
+        void OnDrawGizmos()
         {
             BoxCollider box = GetComponent<BoxCollider>();
             if (box != null)

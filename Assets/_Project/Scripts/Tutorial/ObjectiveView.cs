@@ -7,8 +7,10 @@ using UnityEngine.UI;
 
 namespace Project.Tutorial
 {
+    // the objective list on the HUD
     public class ObjectiveView : MonoBehaviour
     {
+        // one line in the objective list
         public class Row
         {
             internal RectTransform rect;
@@ -25,26 +27,27 @@ namespace Project.Tutorial
             internal float y;
             internal float pulse;
 
-            public bool IsComplete => complete;
+            public bool IsComplete { get { return complete; } }
         }
 
         public static ObjectiveView Instance { get; private set; }
 
-        [SerializeField] private TMP_FontAsset font;
-        [SerializeField] private Shader ditherShader;
-        [SerializeField] private Color bandColor = new Color(0.02f, 0.03f, 0.06f, 0.72f);
-        [SerializeField] private Color labelColor = new Color(0.55f, 0.82f, 1f);
-        [SerializeField] private Color keyColor = new Color(1f, 0.82f, 0.45f);
-        [SerializeField] private Color doneColor = new Color(0.55f, 1f, 0.6f);
-        [SerializeField] private Vector2 margin = new Vector2(48f, 56f);
-        [SerializeField] private float rowWidth = 460f;
-        [SerializeField] private float spacing = 10f;
-        [SerializeField] private float textSize = 30f;
-        [SerializeField] private float lingerWhenDone = 1.8f;
+        public TMP_FontAsset font;
+        public Shader ditherShader;
+        public Color bandColor = new Color(0.02f, 0.03f, 0.06f, 0.72f);
+        public Color labelColor = new Color(0.55f, 0.82f, 1f);
+        public Color keyColor = new Color(1f, 0.82f, 0.45f);
+        public Color doneColor = new Color(0.55f, 1f, 0.6f);
+        public Vector2 margin = new Vector2(48f, 56f);
+        public float rowWidth = 460f;
+        public float spacing = 10f;
+        public float textSize = 30f;
+        public float lingerWhenDone = 1.8f;
 
         private readonly List<Row> rows = new List<Row>();
         private RectTransform stack;
 
+        // finds the objective view in the scene
         public static ObjectiveView Resolve()
         {
             if (Instance != null) return Instance;
@@ -54,7 +57,7 @@ namespace Project.Tutorial
             return Instance;
         }
 
-        private void Awake()
+        void Awake()
         {
             if (Instance != null && Instance != this)
             {
@@ -68,11 +71,12 @@ namespace Project.Tutorial
             RetroUi.Anchor(stack, Vector2.one, Vector2.one, -margin, new Vector2(rowWidth, 0f));
         }
 
-        private void OnDestroy()
+        void OnDestroy()
         {
             if (Instance == this) Instance = null;
         }
 
+        // add a new objective line
         public Row Add(string title, string keyHint, int target)
         {
             Row row = new Row
@@ -86,10 +90,10 @@ namespace Project.Tutorial
             row.rect = RetroUi.CreateRect(stack, "Objective_" + title);
             RetroUi.Anchor(row.rect, Vector2.one, Vector2.one, Vector2.zero, new Vector2(rowWidth, 80f));
 
-            row.band = RetroUi.CreateDitherImage(row.rect, "Band", ditherShader, bandColor, 0.18f, 0f);
+            row.band = RetroUi.CreateDitherImage(row.rect, "Band", ditherShader, bandColor, RetroUi.LoadSprite("ObjectiveBand"));
             RetroUi.Stretch(row.band.rectTransform);
 
-            row.pip = RetroUi.CreateDitherImage(row.rect, "Pip", ditherShader, labelColor, 0f, 0f, 0f);
+            row.pip = RetroUi.CreateDitherImage(row.rect, "Pip", ditherShader, labelColor, RetroUi.LoadSprite("Solid"), 0f);
             RetroUi.Anchor(row.pip.rectTransform, new Vector2(1f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-10f, 0f), new Vector2(6f, 44f));
 
             row.text = RetroUi.CreateText(row.rect, "Text", font != null ? font : RetroUi.DefaultFont(), textSize, TextAlignmentOptions.TopRight);
@@ -105,6 +109,7 @@ namespace Project.Tutorial
             return row;
         }
 
+        // update the counter like 2/3
         public void SetProgress(Row row, int progress)
         {
             if (row == null || row.complete) return;
@@ -115,6 +120,7 @@ namespace Project.Tutorial
             Refresh(row);
         }
 
+        // tick the objective off
         public void Complete(Row row)
         {
             if (row == null || row.complete) return;
@@ -151,7 +157,8 @@ namespace Project.Tutorial
             row.rect.sizeDelta = new Vector2(rowWidth, height);
         }
 
-        private void Update()
+        // animate rows sliding in and out
+        void Update()
         {
             float dt = Time.unscaledDeltaTime;
             float cursor = 0f;

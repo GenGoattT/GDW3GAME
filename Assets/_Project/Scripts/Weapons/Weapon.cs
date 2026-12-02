@@ -2,6 +2,9 @@ using Project.Audio;
 using UnityEngine;
 using Project.Combat;
 
+// base weapon script that goes on every gun
+// by default it fires a hitscan bullet (grams edge), other guns can replace
+// the primary and alt fire with their own components
 public class Weapon : MonoBehaviour
 {
     [Header("References")]
@@ -28,6 +31,8 @@ public class Weapon : MonoBehaviour
     [Tooltip("Small forgiveness radius so shots near an enemy still hit it. 0 = perfectly precise ray.")]
     [SerializeField] private float aimAssistRadius = 0.2f;
     [SerializeField] private LayerMask hitMask = ~0;
+    [Tooltip("What bullets visually stop on and spark against. Does not affect damage.")]
+    [SerializeField] private LayerMask impactMask = ~0;
     [SerializeField] private string fireAnimationState = "Fire";
 
     [Header("Effects")]
@@ -46,29 +51,39 @@ public class Weapon : MonoBehaviour
     private int fireStateHash;
     private IWeaponPrimaryFire primaryFire;
     private IWeaponAltFire altFire;
+    private PistolFX pistolFX;
 
     public WeaponManager Manager => WeaponManager;
 
-    private void Awake()
+    // look for custom fire components, otherwise use the default shard alt fire
+    void Awake()
     {
         if (Animator == null) Animator = GetComponentInChildren<Animator>();
         fireStateHash = Animator.StringToHash(fireAnimationState);
 
         primaryFire = GetComponent<IWeaponPrimaryFire>();
+        pistolFX = GetComponent<PistolFX>();
+
         altFire = GetComponent<IWeaponAltFire>();
         if (altFire == null && hasShardAltFire) altFire = gameObject.AddComponent<ShardAltFire>();
     }
+
+    // right click
+    // how ready the right click is, for the hud
+    public float AltReady01 => altFire != null ? altFire.AltReady01 : 1f;
 
     public void PlayerTriesToAltFire()
     {
         if (altFire is Behaviour b && b != null && b.enabled) altFire.TryAltFire();
     }
 
+    // lets the gun model tell us where the barrel is
     public void SetMuzzle(Transform muzzle)
     {
         muzzlePoint = muzzle;
     }
 
+    // plays an animation if the animator has it
     public bool PlayAnimationState(string stateName)
     {
         if (Animator == null || string.IsNullOrEmpty(stateName)) return false;
@@ -78,6 +93,7 @@ public class Weapon : MonoBehaviour
         return true;
     }
 
+    // where shots start from, guesses a spot if there is no muzzle
     public Vector3 GetMuzzlePosition(Camera cam)
     {
         if (muzzlePoint != null) return muzzlePoint.position;
@@ -96,17 +112,20 @@ public class Weapon : MonoBehaviour
         }
     }
 
+    // count down timers
     void Update()
     {
         if (cooldownTimer > 0f) cooldownTimer -= Time.deltaTime;
         if (bufferTimer > 0f) bufferTimer -= Time.deltaTime;
 
+        // player clicked a little early so fire now that its ready
         if (bufferTimer > 0f && cooldownTimer <= 0f)
         {
             PlayerFires();
         }
     }
 
+    // actually fires the gun
     public void PlayerFires()
     {
         bufferTimer = 0f;
@@ -124,6 +143,7 @@ public class Weapon : MonoBehaviour
         FireHitscan();
     }
 
+    // fire if we can, otherwise remember the click for a moment (input buffer)
     public void PlayerTriesToFire()
     {
         if (cooldownTimer <= 0f)
@@ -136,6 +156,7 @@ public class Weapon : MonoBehaviour
         }
     }
 
+    // plays the fire animation
     public void PlayFireAnimation()
     {
         if (Animator == null) return;
@@ -143,6 +164,7 @@ public class Weapon : MonoBehaviour
         Animator.Play(fireStateHash, 0, 0f);
     }
 
+    // instant bullet from the middle of the screen
     private void FireHitscan()
     {
         Camera cam = WeaponManager != null ? WeaponManager.AimCamera : Camera.main;
@@ -159,6 +181,7 @@ public class Weapon : MonoBehaviour
         float wallDistance = range;
         IDamageable victim = null;
 
+        // find the first thing the bullet hits
         RaycastHit[] hits = Physics.RaycastAll(ray, range, hitMask, QueryTriggerInteraction.Ignore);
         System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
 
@@ -175,6 +198,7 @@ public class Weapon : MonoBehaviour
             break;
         }
 
+        // missed? check a small radius around the ray for enemies (aim assist)
         if (victim == null && aimAssistRadius > 0f)
         {
             RaycastHit[] near = Physics.SphereCastAll(ray.origin, aimAssistRadius, ray.direction, wallDistance, hitMask, QueryTriggerInteraction.Ignore);
@@ -198,14 +222,24 @@ public class Weapon : MonoBehaviour
             }
         }
 
-        if (victim != null)
-        {
-            victim.TakeDamage(damage, endPoint, ray.direction);
-        }
-
+        // effects for the shot
+        bool hitSurface = victim == null && TryFindSurface(ray, out endPoint, out hitNormal);
         Vector3 muzzle = GetMuzzlePosition(cam);
 
-        BulletTracer.Spawn(muzzle, endPoint, tracerMaterial, tracerColor, tracerWidth, tracerDuration);
+        if (pistolFX != null) pistolFX.PlayShot(muzzle, endPoint);
+        else BulletTracer.Spawn(muzzle, endPoint, tracerMaterial, tracerColor, tracerWidth, tracerDuration);
+
+        // damage the enemy
+        if (victim != null)
+        {
+            Bounds body = PistolFX.MeasureBody(victim, endPoint);
+            victim.TakeDamage(damage, endPoint, ray.direction, HitSource.Pistol);
+            if (pistolFX != null) pistolFX.PlayEnemyHit(endPoint, ray.direction, body, victim.IsDead);
+        }
+        else if (hitSurface && pistolFX != null)
+        {
+            pistolFX.PlaySurfaceHit(endPoint, hitNormal, ray.direction);
+        }
 
         if (impactEffect != null)
         {
@@ -214,6 +248,26 @@ public class Weapon : MonoBehaviour
         }
     }
 
+    // finds the wall/floor the bullet lands on for the spark effect
+    private bool TryFindSurface(Ray ray, out Vector3 point, out Vector3 normal)
+    {
+        point = ray.origin + ray.direction * range;
+        normal = -ray.direction;
+        float nearest = float.MaxValue;
+
+        foreach (RaycastHit h in Physics.RaycastAll(ray, range, impactMask, QueryTriggerInteraction.Ignore))
+        {
+            if (h.distance >= nearest || IsIgnored(h.collider)) continue;
+
+            nearest = h.distance;
+            point = h.point;
+            normal = h.normal;
+        }
+
+        return nearest < float.MaxValue;
+    }
+
+    // ignore the player and the gun
     private bool IsIgnored(Collider col)
     {
         Transform playerRoot = WeaponManager != null ? WeaponManager.PlayerRoot : null;

@@ -1,5 +1,6 @@
 using UnityEngine;
 
+// quick line that shows where a bullet went, fades out and deletes itself
 public class BulletTracer : MonoBehaviour
 {
     private static Material fallbackMaterial;
@@ -10,6 +11,7 @@ public class BulletTracer : MonoBehaviour
     private float duration;
     private float timer;
 
+    // makes a new tracer object between two points
     public static void Spawn(Vector3 start, Vector3 end, Material material, Color color, float width, float duration)
     {
         GameObject go = new GameObject("BulletTracer");
@@ -17,6 +19,7 @@ public class BulletTracer : MonoBehaviour
         tracer.Init(start, end, material, color, width, duration);
     }
 
+    // sets up the line renderer, uses a basic unlit material if none was given
     private void Init(Vector3 start, Vector3 end, Material material, Color tracerColor, float width, float tracerDuration)
     {
         color = tracerColor;
@@ -29,7 +32,7 @@ public class BulletTracer : MonoBehaviour
             if (fallbackMaterial == null)
             {
                 Shader shader = Shader.Find("Sprites/Default");
-                if (shader != null) fallbackMaterial = new Material(shader);
+                if (shader != null) fallbackMaterial = new Material(shader) { mainTexture = ShardFX.BeamTexture };
             }
             material = fallbackMaterial;
         }
@@ -47,6 +50,7 @@ public class BulletTracer : MonoBehaviour
         ApplyLook(1f);
     }
 
+    // fade the tracer over its duration then destroy it
     private void Update()
     {
         timer += Time.deltaTime;
@@ -60,6 +64,7 @@ public class BulletTracer : MonoBehaviour
         ApplyLook(1f - t);
     }
 
+    // shrinks the width and alpha as the tracer dies
     private void ApplyLook(float strength)
     {
         Color c = color;

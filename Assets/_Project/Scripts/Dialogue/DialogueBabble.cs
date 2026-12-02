@@ -3,6 +3,7 @@ using UnityEngine;
 
 namespace Project.Dialogue
 {
+    // generates the little talking blip sounds so we dont need voice clips
     public static class DialogueBabble
     {
         private const int SampleRate = 22050;
@@ -20,6 +21,7 @@ namespace Project.Dialogue
 
         private static readonly Dictionary<int, AudioClip[]> cache = new Dictionary<int, AudioClip[]>();
 
+        // a set of blips for a voice pitch
         public static AudioClip[] For(float baseHz, float grit)
         {
             int key = Mathf.RoundToInt(baseHz) * 1000 + Mathf.RoundToInt(grit * 100f);
@@ -36,6 +38,7 @@ namespace Project.Dialogue
             return clips;
         }
 
+        // random blip that isnt the same as last time
         public static AudioClip Pick(AudioClip[] clips, ref int last)
         {
             if (clips == null || clips.Length == 0) return null;
@@ -45,6 +48,7 @@ namespace Project.Dialogue
             return clips[next];
         }
 
+        // makes one blip sound in code
         private static AudioClip MakeSyllable(System.Random rng, float baseHz, float grit, int index)
         {
             float length = 0.055f + (float)rng.NextDouble() * 0.045f;

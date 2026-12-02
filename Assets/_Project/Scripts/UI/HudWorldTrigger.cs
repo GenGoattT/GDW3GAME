@@ -1,5 +1,6 @@
 using UnityEngine;
 
+// shows a tip on the HUD when the player walks into this trigger
 public class HudWorldTrigger : MonoBehaviour
 {
     [SerializeField] private HudController HudController;
@@ -14,7 +15,7 @@ public class HudWorldTrigger : MonoBehaviour
         }
     }
 
-    private void OnTriggerEnter(Collider other)
+    void OnTriggerEnter(Collider other)
     {
         if (other.CompareTag("Player"))
         {

@@ -5,10 +5,12 @@ using UnityEngine.Rendering;
 using Project.Combat;
 using Project.Enemies;
 
+// the stake fired by gleipnirs right click, sticks into enemies or walls
 public class GleipnirStake : MonoBehaviour
 {
     public enum StakeState { Flying, InEnemy, InWall }
 
+    // values for the stake, set on the shotgun
     [Serializable]
     public class Settings
     {
@@ -29,6 +31,7 @@ public class GleipnirStake : MonoBehaviour
         public AudioClip wallHitClip;
     }
 
+    // the stake waiting for a second one to connect to
     public static GleipnirStake Armed { get; set; }
 
     public StakeState State { get; private set; }
@@ -75,12 +78,11 @@ public class GleipnirStake : MonoBehaviour
     private Transform marker;
     private Renderer markerRenderer;
     private Material markerMaterial;
-    private Material ironMaterial;
-    private Material bandMaterial;
     private Light stakeLight;
     private TrailRenderer trail;
     private float wobble;
 
+    // creates a stake flying in a direction
     public static GleipnirStake Spawn(Vector3 position, Vector3 dir, Settings settings, LayerMask mask, Transform ignoreRoot)
     {
         GameObject go = new GameObject("GleipnirStake");
@@ -94,29 +96,15 @@ public class GleipnirStake : MonoBehaviour
         return s;
     }
 
+    // build the stake model, glow and light
     private void BuildVisual()
     {
         float k = settings.size;
-        visualRoot = new GameObject("Visual").transform;
-        visualRoot.SetParent(transform, false);
-
-        ironMaterial = ShardFX.CreateLitMaterial(settings.ironColor, 0.85f, 0.55f);
-        bandMaterial = ShardFX.CreateSolidMaterial(Color.Lerp(settings.glowColor, Color.white, 0.35f));
-
-        AddPart(PrimitiveType.Cylinder, new Vector3(0f, 0f, -0.15f * k), Quaternion.Euler(90f, 0f, 0f), new Vector3(0.09f, 0.42f, 0.09f) * k, ironMaterial);
-        AddPart(PrimitiveType.Cube, new Vector3(0f, 0f, -0.6f * k), Quaternion.Euler(0f, 0f, 45f), new Vector3(0.17f, 0.17f, 0.08f) * k, ironMaterial);
-        AddPart(PrimitiveType.Cylinder, new Vector3(0f, 0f, -0.42f * k), Quaternion.Euler(90f, 0f, 0f), new Vector3(0.13f, 0.03f, 0.13f) * k, bandMaterial);
-        AddPart(PrimitiveType.Cylinder, new Vector3(0f, 0f, 0.05f * k), Quaternion.Euler(90f, 0f, 0f), new Vector3(0.115f, 0.02f, 0.115f) * k, bandMaterial);
-
-        GameObject tip = new GameObject("Tip");
-        tip.transform.SetParent(visualRoot, false);
-        tip.transform.localPosition = new Vector3(0f, 0f, 0.32f * k);
-        tip.transform.localRotation = Quaternion.Euler(0f, 0f, 45f);
-        tip.transform.localScale = new Vector3(0.45f, 1.3f, 0.32f) * k;
-        tip.AddComponent<MeshFilter>().sharedMesh = ShardFX.BladeMesh;
-        MeshRenderer tr = tip.AddComponent<MeshRenderer>();
-        tr.sharedMaterial = ironMaterial;
-        tr.shadowCastingMode = ShadowCastingMode.Off;
+        GameObject prefab = Resources.Load<GameObject>("WeaponModels/GleipnirStakeModel");
+        visualRoot = prefab != null ? Instantiate(prefab, transform, false).transform : new GameObject().transform;
+        if (prefab == null) visualRoot.SetParent(transform, false);
+        visualRoot.name = "Visual";
+        visualRoot.localScale = Vector3.one * k;
 
         Color gc = settings.glowColor;
         gc.a = 0.45f;
@@ -153,26 +141,15 @@ public class GleipnirStake : MonoBehaviour
         trail.colorGradient = grad;
     }
 
-    private void AddPart(PrimitiveType type, Vector3 pos, Quaternion rot, Vector3 scale, Material mat)
-    {
-        GameObject p = GameObject.CreatePrimitive(type);
-        Destroy(p.GetComponent<Collider>());
-        p.transform.SetParent(visualRoot, false);
-        p.transform.localPosition = pos;
-        p.transform.localRotation = rot;
-        p.transform.localScale = scale;
-        Renderer r = p.GetComponent<Renderer>();
-        r.sharedMaterial = mat;
-        r.shadowCastingMode = ShadowCastingMode.Off;
-    }
-
+    // makes the stake glow when its waiting to be connected
     public void SetArmedVisual(bool armed)
     {
         if (markerRenderer != null) markerRenderer.enabled = armed;
         armedTimer = 0f;
     }
 
-    private void Update()
+    // fly while in the air, otherwise count down until it expires
+    void Update()
     {
         if (finished) return;
 
@@ -191,6 +168,7 @@ public class GleipnirStake : MonoBehaviour
         if (Armed == this)
         {
             armedTimer += Time.deltaTime;
+            // nobody connected it in time so it breaks
             if (armedTimer >= settings.armedLifetime)
             {
                 Armed = null;
@@ -202,6 +180,7 @@ public class GleipnirStake : MonoBehaviour
         AnimateIdle();
     }
 
+    // move with gravity and check if we hit something this frame
     private void Fly()
     {
         float dt = Time.deltaTime;
@@ -229,11 +208,12 @@ public class GleipnirStake : MonoBehaviour
         if (travelled >= settings.range)
         {
             finished = true;
-            Missed?.Invoke(this);
+            if (Missed != null) Missed.Invoke(this);
             Destroy(gameObject);
         }
     }
 
+    // stick into whatever we hit and damage it if its an enemy
     private void Impact(RaycastHit hit, Vector3 dir)
     {
         Vector3 point = hit.distance <= 0f ? hit.collider.ClosestPoint(transform.position) : hit.point;
@@ -257,7 +237,7 @@ public class GleipnirStake : MonoBehaviour
 
         if (enemy)
         {
-            d.TakeDamage(settings.damage, point, dir);
+            d.TakeDamage(settings.damage, point, dir, HitSource.Stake);
 
             ShardFX.Burst(point, -dir, new Color(0.75f, 0.1f, 0.08f, 1f), 18, 9f, 0.16f, 0.4f, 40f, 1.4f, true);
             ShardFX.Burst(point, -dir, c, 14, 12f, 0.14f, 0.3f, 30f, 0.5f, true);
@@ -270,7 +250,7 @@ public class GleipnirStake : MonoBehaviour
             if (d.IsDead)
             {
                 finished = true;
-                Missed?.Invoke(this);
+                if (Missed != null) Missed.Invoke(this);
                 Break(true);
                 return;
             }
@@ -279,7 +259,7 @@ public class GleipnirStake : MonoBehaviour
             VictimTransform = ((Component)d).transform;
             Enemy = VictimTransform.GetComponentInParent<BaseEnemy>();
             State = StakeState.InEnemy;
-            Landed?.Invoke(this);
+            if (Landed != null) Landed.Invoke(this);
             return;
         }
 
@@ -291,10 +271,11 @@ public class GleipnirStake : MonoBehaviour
         ShardFX.CameraShakeAt(point, 1f, 0.12f, 30f);
 
         State = StakeState.InWall;
-        Landed?.Invoke(this);
+        if (Landed != null) Landed.Invoke(this);
     }
 
-    private void LateUpdate()
+    // keep the stake attached to the enemy and animate it
+    void LateUpdate()
     {
         if (finished) return;
 
@@ -330,6 +311,7 @@ public class GleipnirStake : MonoBehaviour
         }
     }
 
+    // pulse and blink when its about to expire
     private void AnimateIdle()
     {
         float pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * 7f);
@@ -355,6 +337,7 @@ public class GleipnirStake : MonoBehaviour
         stakeLight.intensity = settings.lightIntensity * (0.5f + 0.5f * pulse) * (visible ? 1f : 0.25f);
     }
 
+    // quick flash used when the snap starts
     public void Flare()
     {
         if (glowMaterial == null) return;
@@ -366,6 +349,7 @@ public class GleipnirStake : MonoBehaviour
         wobble = 1.2f;
     }
 
+    // destroys the stake with an effect
     public void Break(bool big)
     {
         if (broken) return;
@@ -383,6 +367,7 @@ public class GleipnirStake : MonoBehaviour
         Destroy(gameObject);
     }
 
+    // removes the stake quietly after a snap used it
     public void Consume()
     {
         if (broken) return;
@@ -392,11 +377,10 @@ public class GleipnirStake : MonoBehaviour
         Destroy(gameObject);
     }
 
-    private void OnDestroy()
+    // clear the armed stake if it was us
+    void OnDestroy()
     {
         if (Armed == this) Armed = null;
-        if (ironMaterial != null) Destroy(ironMaterial);
-        if (bandMaterial != null) Destroy(bandMaterial);
         if (glowMaterial != null) Destroy(glowMaterial);
         if (markerMaterial != null) Destroy(markerMaterial);
     }

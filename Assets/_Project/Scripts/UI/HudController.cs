@@ -34,6 +34,7 @@ public class HudController : MonoBehaviour
     [SerializeField] UnityEngine.UI.Image weaponChargeFill;
     [SerializeField] Color chargeColor;
     [SerializeField] Color gainChargeColor;
+    private float lastAltReady = 1f;
     [SerializeField] UnityEngine.UI.Image secondWeaponImage;
     [SerializeField] UnityEngine.UI.Image thirdWeaponImage;
     private float chargeFlashTime = 0.1f;
@@ -60,7 +61,6 @@ public class HudController : MonoBehaviour
     //[SerializeField] PlayerStatus playerStatus;
 
     [Header("Temporary fields")]
-    [Tooltip("This is a temporary field for testing purposes. It will be removed when the player status is implemented.")]
     [SerializeField] float maxHealth = 100;
     [SerializeField] float playerHealth = 70;
 
@@ -112,18 +112,6 @@ public class HudController : MonoBehaviour
             healthFill.color = HealthColor;
         }
 
-        if (Input.GetKeyDown(KeyCode.H)) //Temporary testing for health
-        {
-            if (playerHealthSource != null)
-            {
-                playerHealthSource.TakeDamage(10, playerHealthSource.transform.position, Vector3.zero);
-            }
-            else
-            {
-                UpdateHealth(playerHealth - 10);
-            }
-        }
-
         //Dashes
         dashCooldown.value = (playerMovement.dashCharges + ((playerMovement.dashRegenTime - playerMovement.dashRegenTimer) / playerMovement.dashRegenTime)) / playerMovement.maxDashCharges;
         dashText.GetComponent<TextMeshProUGUI>().text = $"{playerMovement.dashCharges}";
@@ -151,7 +139,11 @@ public class HudController : MonoBehaviour
         }
         else
         {
-            weaponCharge.value = 0;
+            // no ammo on these weapons so the bar shows the right click cooldown instead
+            float ready = weaponManager.HeldWeapon.AltReady01;
+            weaponCharge.value = ready;
+            if (ready >= 1f && lastAltReady < 1f) updateWeaponCharge();
+            lastAltReady = ready;
         }
         
         if (chargeFlashTimer > 0)

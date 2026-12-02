@@ -4,16 +4,18 @@ using UnityEngine.UI;
 
 namespace Project.UI
 {
+    // helper functions for building UI from code
     public static class RetroUi
     {
         public const string DitherShaderName = "Ultrakillstyle/UIDither";
-        private const string FontResourcePath = "Fonts & Materials/Oswald Bold SDF";
+        private const string FontResourcePath = "Fonts/Pixelta SDF";
 
         private static readonly int FadeId = Shader.PropertyToID("_Fade");
         private static readonly int EdgeXId = Shader.PropertyToID("_EdgeFadeX");
         private static readonly int EdgeYId = Shader.PropertyToID("_EdgeFadeY");
         private static readonly int ScanlineId = Shader.PropertyToID("_ScanlineStrength");
 
+        // new screen space canvas
         public static Canvas CreateOverlayCanvas(Transform parent, string name, int sortingOrder)
         {
             GameObject go = new GameObject(name, typeof(RectTransform));
@@ -31,6 +33,7 @@ namespace Project.UI
             return canvas;
         }
 
+        // empty ui object
         public static RectTransform CreateRect(Transform parent, string name)
         {
             GameObject go = new GameObject(name, typeof(RectTransform));
@@ -38,6 +41,7 @@ namespace Project.UI
             return (RectTransform)go.transform;
         }
 
+        // set anchor, pivot, position and size in one go
         public static void Anchor(RectTransform rect, Vector2 anchor, Vector2 pivot, Vector2 position, Vector2 size)
         {
             rect.anchorMin = anchor;
@@ -47,6 +51,7 @@ namespace Project.UI
             rect.sizeDelta = size;
         }
 
+        // fill the parent
         public static void Stretch(RectTransform rect, float padX = 0f, float padY = 0f)
         {
             rect.anchorMin = Vector2.zero;
@@ -56,10 +61,18 @@ namespace Project.UI
             rect.offsetMax = new Vector2(padX, padY);
         }
 
-        public static Image CreateDitherImage(Transform parent, string name, Shader shader, Color color, float edgeX, float edgeY, float scanlines = 0.15f)
+        // loads a ui sprite from Resources/UI
+        public static Sprite LoadSprite(string spriteName)
+        {
+            return Resources.Load<Sprite>("UI/" + spriteName);
+        }
+
+        // png image using the dither shader for the retro look (the soft edges are in the png)
+        public static Image CreateDitherImage(Transform parent, string name, Shader shader, Color color, Sprite sprite, float scanlines = 0.15f)
         {
             RectTransform rect = CreateRect(parent, name);
             Image image = rect.gameObject.AddComponent<Image>();
+            image.sprite = sprite;
             image.color = color;
             image.raycastTarget = false;
 
@@ -67,8 +80,8 @@ namespace Project.UI
             if (shader != null)
             {
                 Material mat = new Material(shader) { name = name + " (Dither)" };
-                mat.SetFloat(EdgeXId, edgeX);
-                mat.SetFloat(EdgeYId, edgeY);
+                mat.SetFloat(EdgeXId, 0f);
+                mat.SetFloat(EdgeYId, 0f);
                 mat.SetFloat(ScanlineId, scanlines);
                 image.material = mat;
             }
@@ -76,12 +89,22 @@ namespace Project.UI
             return image;
         }
 
+        // give a graphic its own material copy so we can change it
+        public static Material OwnMaterial(Graphic graphic)
+        {
+            Material copy = Object.Instantiate(graphic.material);
+            graphic.material = copy;
+            return copy;
+        }
+
+        // fade value on the dither material
         public static void SetFade(Graphic graphic, float fade)
         {
             if (graphic != null && graphic.material != null && graphic.material.HasProperty(FadeId))
                 graphic.material.SetFloat(FadeId, fade);
         }
 
+        // new text object
         public static TextMeshProUGUI CreateText(Transform parent, string name, TMP_FontAsset font, float size, TextAlignmentOptions alignment)
         {
             RectTransform rect = CreateRect(parent, name);
@@ -95,6 +118,7 @@ namespace Project.UI
             return text;
         }
 
+        // pixel style drop shadow on text
         public static void ApplyHardShadow(TextMeshProUGUI text, Color shadow, float offset)
         {
             Material mat = text.fontMaterial;
@@ -107,12 +131,13 @@ namespace Project.UI
             text.fontMaterial = mat;
         }
 
+        // the game font
         public static TMP_FontAsset DefaultFont()
         {
             TMP_FontAsset font = Resources.Load<TMP_FontAsset>(FontResourcePath);
             return font != null ? font : TMP_Settings.defaultFontAsset;
         }
 
-        public static string Hex(Color c) => "#" + ColorUtility.ToHtmlStringRGB(c);
+        public static string Hex(Color c) { return "#" + ColorUtility.ToHtmlStringRGB(c); }
     }
 }

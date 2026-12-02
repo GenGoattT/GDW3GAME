@@ -4,23 +4,24 @@ using UnityEngine;
 using UnityEngine.AI;
 using Project.Combat;
 using Project.Player;
+using Project.Scoring;
 using Project.Tutorial;
 
 namespace Project.Enemies
 {
+    // base class for all enemies
+    // handles the navmesh agent, aggro, getting hit (white flash) and dying
+    // the actual AI goes in Tick() in each enemy
     [RequireComponent(typeof(NavMeshAgent), typeof(Health))]
     public abstract class BaseEnemy : MonoBehaviour
     {
         [Header("References")]
-        [Tooltip("Leave empty to auto-find the PlayerMovement in the scene.")]
-        [SerializeField] private Transform target;
-        [Tooltip("Optional. Used for the hit flash and tints.")]
-        [SerializeField] private Renderer bodyRenderer;
+        public Transform target;
+        public Renderer bodyRenderer;
 
         [Header("Awareness")]
-        [Tooltip("ULTRAKILL enemies are alerted from the start. Turn off to wait until the player is in aggroRange or shoots it.")]
-        [SerializeField] private bool startAggro = true;
-        [SerializeField] private float aggroRange = 40f;
+        public bool startAggro = true;
+        public float aggroRange = 40f;
 
         [Header("Movement")]
         [SerializeField] protected float moveSpeed = 10f;
@@ -28,14 +29,16 @@ namespace Project.Enemies
         [SerializeField] protected float turnSpeed = 720f;
 
         [Header("Feedback")]
-        [SerializeField] private float hitFlashTime = 0.08f;
-        [SerializeField] private Color hitFlashColor = Color.white;
-        [SerializeField] private float hitFlashIntensity = 2f;
-        [SerializeField] private float deathFallTime = 0.35f;
-        [SerializeField] private float corpseLifetime = 4f;
+        public float hitFlashTime = 0.08f;
+        public Color hitFlashColor = Color.white;
+        public float hitFlashIntensity = 2f;
+        public float deathFallTime = 0.35f;
+        public float corpseLifetime = 4f;
 
         private Material bodyMat;
         private float flashTimer;
+        private Vector3 lastHitPoint;
+        private float lastHitDamage;
         private Renderer[] flashRenderers = new Renderer[0];
         private Material[][] restingMaterials;
         private Material[][] flashMaterials;
@@ -47,12 +50,15 @@ namespace Project.Enemies
         protected bool IsDead => EnemyHealth.IsDead;
         protected Color BaseColor { get; private set; } = Color.white;
 
+        public virtual bool IsColossal => false;
+
         protected virtual Color RestingTint => BaseColor;
 
         public bool IsExternallyMoved { get; private set; }
         public bool IsDormant { get; private set; }
         public bool IsEnemyDead => EnemyHealth != null && EnemyHealth.IsDead;
 
+        // dormant enemies just stand there (used by arenas and the tutorial)
         public void SetDormant(bool dormant)
         {
             IsDormant = dormant;
@@ -62,12 +68,14 @@ namespace Project.Enemies
             else Alert();
         }
 
+        // turn off the agent while something else moves us (gleipnir snap)
         public void BeginExternalMove()
         {
             IsExternallyMoved = true;
             if (Agent != null && Agent.enabled) Agent.enabled = false;
         }
 
+        // put the agent back on the navmesh after being moved
         public void EndExternalMove()
         {
             IsExternallyMoved = false;
@@ -86,6 +94,7 @@ namespace Project.Enemies
         }
 
 
+        // setup the agent and the flash materials
         protected virtual void Awake()
         {
             Agent = GetComponent<NavMeshAgent>();
@@ -107,6 +116,7 @@ namespace Project.Enemies
             BuildFlashMaterials();
         }
 
+        // clean up the materials we made
         protected virtual void OnDestroy()
         {
             if (flashMaterials == null) return;
@@ -116,6 +126,7 @@ namespace Project.Enemies
                     Destroy(mat);
         }
 
+        // listen to the health events
         protected virtual void OnEnable()
         {
             EnemyHealth.Damaged += HandleDamaged;
@@ -128,6 +139,7 @@ namespace Project.Enemies
             EnemyHealth.Died -= HandleDeath;
         }
 
+        // find the player to chase
         protected virtual void Start()
         {
             if (target == null)
@@ -139,6 +151,7 @@ namespace Project.Enemies
             if (startAggro) Alert();
         }
 
+        // only run the AI if alive, awake and not being moved
         protected virtual void Update()
         {
             UpdateFlash();
@@ -158,6 +171,7 @@ namespace Project.Enemies
             Tick(toTarget, dist);
         }
 
+        // keep the enemy upright
         protected virtual void LateUpdate()
         {
             if (IsDead || IsExternallyMoved) return;
@@ -167,6 +181,7 @@ namespace Project.Enemies
                 transform.rotation = Quaternion.Euler(0f, euler.y, 0f);
         }
 
+        // each enemy does its own AI here
         protected abstract void Tick(Vector3 toTarget, float distanceToTarget);
 
         protected virtual void OnAlerted() { }
@@ -176,6 +191,7 @@ namespace Project.Enemies
         protected virtual void OnDeath() { }
 
 
+        // start chasing the player
         protected void Alert()
         {
             if (IsAlerted) return;
@@ -183,10 +199,14 @@ namespace Project.Enemies
             OnAlerted();
         }
 
+        // flash white and wake up when hit
         private void HandleDamaged(float amount, Vector3 hitPoint, Vector3 hitDirection)
         {
+            lastHitPoint = hitPoint;
+            lastHitDamage = amount;
             IsDormant = false;
             Alert();
+            CombatFeed.RaiseHit(new HitReport(this, HitContext.Current, hitPoint, amount));
             GameAudio.Play(SfxId.EnemyHit, hitPoint);
 
             if (flashRenderers.Length > 0)
@@ -198,6 +218,7 @@ namespace Project.Enemies
             OnDamaged(amount, hitPoint, hitDirection);
         }
 
+        // stop everything and play the death
         private void HandleDeath()
         {
             Agent.enabled = false;
@@ -208,9 +229,11 @@ namespace Project.Enemies
             OnDeath();
             GameAudio.Play(SfxId.EnemyDeath, transform.position);
             ActionFeed.Raise(PlayerAction.Kill, this);
+            CombatFeed.RaiseKilled(new HitReport(this, HitContext.Current, lastHitPoint, lastHitDamage));
             StartCoroutine(DeathRoutine());
         }
 
+        // fall over then get removed after a while
         private IEnumerator DeathRoutine()
         {
             Quaternion start = transform.rotation;
@@ -226,6 +249,7 @@ namespace Project.Enemies
             Destroy(gameObject, corpseLifetime);
         }
 
+        // turn the hit flash off when its done
         private void UpdateFlash()
         {
             if (flashTimer <= 0f) return;
@@ -237,6 +261,7 @@ namespace Project.Enemies
             if (!IsDead) SetTint(RestingTint);
         }
 
+        // makes white copies of the materials for the hit flash
         private void BuildFlashMaterials()
         {
             if (bodyRenderer != null)
@@ -284,6 +309,7 @@ namespace Project.Enemies
             return flash;
         }
 
+        // swap between normal and flash materials
         private void SetFlash(bool on)
         {
             for (int i = 0; i < flashRenderers.Length; i++)
@@ -293,11 +319,13 @@ namespace Project.Enemies
             }
         }
 
+        // change the body colour (used for attack windups)
         protected void SetTint(Color c)
         {
             if (bodyMat != null) bodyMat.color = c;
         }
 
+        // turn toward a direction at a set speed
         protected void RotateTowards(Vector3 flatDir, float degreesPerSecond)
         {
             if (flatDir.sqrMagnitude < 0.0001f) return;

@@ -3,55 +3,58 @@ using Project.Combat;
 
 namespace Project.Enemies
 {
+    // draugr - basic melee enemy
+    // chases the player, winds up, then lunges with a bite
     public class DraugrEnemy : BaseEnemy
     {
+        // chase -> windup -> recover -> chase
         private enum State { Chase, Windup, Recover }
 
         [Header("Chase")]
-        [SerializeField] private float repathInterval = 0.1f;
+        public float repathInterval = 0.1f;
         [Tooltip("How far from the player it stops walking. Keep it a bit under Attack Range so it doesn't walk into the camera.")]
-        [SerializeField] private float stopDistance = 2f;
+        public float stopDistance = 2f;
 
         [Header("Attack")]
         [Tooltip("How close (flat distance) before it starts swinging.")]
-        [SerializeField] private float attackRange = 2f;
+        public float attackRange = 2f;
         [Tooltip("Delay between starting the swing and the hit landing.")]
-        [SerializeField] private float windupTime = 0.3f;
-        [SerializeField] private float recoverTime = 0.6f;
-        [SerializeField] private float damage = 20f;
+        public float windupTime = 0.3f;
+        public float recoverTime = 0.6f;
+        public float damage = 20f;
 
         [Header("Hit Check")]
-        [SerializeField] private float hitRadius = 1f;
-        [SerializeField] private float hitForwardOffset = 1f;
-        [SerializeField] private float hitHeight = 1f;
-        [SerializeField] private LayerMask hitMask = ~0;
+        public float hitRadius = 1f;
+        public float hitForwardOffset = 1f;
+        public float hitHeight = 1f;
+        public LayerMask hitMask = ~0;
 
         [Header("Attack Telegraph")]
-        [SerializeField] private Color windupTint = new Color(1f, 0.35f, 0.25f);
+        public Color windupTint = new Color(1f, 0.35f, 0.25f);
 
         [Header("Animation")]
-        [SerializeField] private Animator animator;
-        [SerializeField] private string speedParameter = "Speed";
-        [SerializeField] private string moveScaleParameter = "MoveScale";
-        [SerializeField] private string attackSpeedParameter = "AttackSpeed";
+        public Animator animator;
+        public string speedParameter = "Speed";
+        public string moveScaleParameter = "MoveScale";
+        public string attackSpeedParameter = "AttackSpeed";
         [Tooltip("Movement speed the Running clip was authored for. Faster agents speed the clip up so the feet don't slide.")]
-        [SerializeField] private float runAnimationSpeed = 6f;
-        [SerializeField] private string locomotionState = "Locomotion";
-        [SerializeField] private string attackState = "Attack";
-        [SerializeField] private string stunState = "Stun";
-        [SerializeField] private float speedDampTime = 0.1f;
-        [SerializeField] private float crossFadeTime = 0.08f;
+        public float runAnimationSpeed = 6f;
+        public string locomotionState = "Locomotion";
+        public string attackState = "Attack";
+        public string stunState = "Stun";
+        public float speedDampTime = 0.1f;
+        public float crossFadeTime = 0.08f;
         [Tooltip("Stops the animation from turning or sliding the model away from the enemy's facing.")]
-        [SerializeField] private bool lockAnimatedRoot = true;
+        public bool lockAnimatedRoot = true;
 
         [Header("Body Facing")]
         [Tooltip("Counter-rotates the model so the chest and hips face the player even when an animation twists the body.")]
-        [SerializeField] private bool alignBodyToTarget = true;
-        [SerializeField] private float maxBodyCorrection = 90f;
-        [SerializeField] private string leftShoulderBone = "shoulder.L";
-        [SerializeField] private string rightShoulderBone = "shoulder.R";
-        [SerializeField] private string leftHipBone = "thigh.L";
-        [SerializeField] private string rightHipBone = "thigh.R";
+        public bool alignBodyToTarget = true;
+        public float maxBodyCorrection = 90f;
+        public string leftShoulderBone = "shoulder.L";
+        public string rightShoulderBone = "shoulder.R";
+        public string leftHipBone = "thigh.L";
+        public string rightHipBone = "thigh.R";
 
         private State state = State.Chase;
         private float stateTimer;
@@ -78,8 +81,9 @@ namespace Project.Enemies
         private Transform rightHip;
         private float bodySide = 1f;
 
-        protected override Color RestingTint => state == State.Windup ? windupTint : BaseColor;
+        protected override Color RestingTint { get { return state == State.Windup ? windupTint : BaseColor; } }
 
+        // find animator stuff and bones
         protected override void Awake()
         {
             base.Awake();
@@ -147,6 +151,7 @@ namespace Project.Enemies
             AlignBody();
         }
 
+        // turns the model to face the player even if the animation doesnt
         private void AlignBody()
         {
             if (!alignBodyToTarget || IsDead || animRoot == null || animRoot == transform) return;
@@ -159,6 +164,7 @@ namespace Project.Enemies
             animRoot.localRotation = Quaternion.Euler(0f, -twist, 0f) * animRootRotation;
         }
 
+        // works out which way the body is actually facing from the bones
         private bool TryGetBodyForward(out Vector3 forward)
         {
             forward = Vector3.zero;
@@ -172,6 +178,7 @@ namespace Project.Enemies
             return true;
         }
 
+        // search the rig for a bone by name
         private static Transform FindBone(Transform root, string boneName)
         {
             if (root.name == boneName) return root;
@@ -184,6 +191,7 @@ namespace Project.Enemies
             return null;
         }
 
+        // we move the transform ourselves so the root motion and agent stay together
         private void SyncToAgent()
         {
             if (IsDead || IsExternallyMoved || !Agent.enabled || !Agent.isOnNavMesh) return;
@@ -194,6 +202,7 @@ namespace Project.Enemies
             transform.position = Agent.nextPosition;
         }
 
+        // look at the player
         private void FaceTarget()
         {
             if (IsDead || IsExternallyMoved || Target == null) return;
@@ -212,6 +221,7 @@ namespace Project.Enemies
             return toTarget.sqrMagnitude > 0.0001f ? toTarget.normalized : transform.forward;
         }
 
+        // walk animation speed from how fast we move
         private void UpdateAnimation()
         {
             if (animator == null || IsDead) return;
@@ -227,12 +237,14 @@ namespace Project.Enemies
             if (hasMoveScale) animator.SetFloat(moveScaleHash, Mathf.Max(1f, speed / runAnimationSpeed));
         }
 
+        // play an animator state
         private void PlayState(int stateHash)
         {
             if (animator == null || !animator.HasState(0, stateHash)) return;
             animator.CrossFadeInFixedTime(stateHash, crossFadeTime, 0, 0f);
         }
 
+        // stop the agent and play the death animation
         protected override void OnDeath()
         {
             PlayState(stunHash);
@@ -240,10 +252,12 @@ namespace Project.Enemies
 
         protected override void OnAlerted()
         {
+            //Debug.Log(name + " alerted");
             state = State.Chase;
             repathTimer = 0f;
         }
 
+        // run whatever state we are in
         protected override void Tick(Vector3 toTarget, float dist)
         {
             switch (state)
@@ -254,6 +268,7 @@ namespace Project.Enemies
             }
         }
 
+        // run at the player and attack when close enough
         private void TickChase(float dist)
         {
             KeepChasing();
@@ -272,6 +287,7 @@ namespace Project.Enemies
             repathTimer = repathInterval;
         }
 
+        // tint the body as a warning and start the attack animation
         private void BeginWindup()
         {
             state = State.Windup;
@@ -285,6 +301,7 @@ namespace Project.Enemies
             PlayState(attackHash);
         }
 
+        // lunge and bite when the windup is done
         private void TickWindup()
         {
             KeepChasing();
@@ -298,6 +315,7 @@ namespace Project.Enemies
             SetTint(BaseColor);
         }
 
+        // short pause after attacking
         private void TickRecover()
         {
             KeepChasing();
@@ -307,6 +325,7 @@ namespace Project.Enemies
                 state = State.Chase;
         }
 
+        // checks a sphere in front of the draugr and damages the player
         private bool Bite(Vector3 facing)
         {
             Vector3 center = Agent.isOnNavMesh ? Agent.nextPosition : transform.position;
@@ -327,7 +346,8 @@ namespace Project.Enemies
             return false;
         }
 
-        private void OnDrawGizmosSelected()
+        // shows the attack range in the editor
+        void OnDrawGizmosSelected()
         {
             Gizmos.color = Color.yellow;
             Gizmos.DrawWireSphere(transform.position, attackRange);

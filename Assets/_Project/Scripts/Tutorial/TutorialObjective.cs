@@ -8,8 +8,11 @@ using UnityEngine.Events;
 
 namespace Project.Tutorial
 {
+    // one step of the tutorial
+    // shows a prompt, counts actions or kills, then opens gates when its done
     public class TutorialObjective : PlayerZone
     {
+        // when the step starts
         public enum BeginMode
         {
             OnZoneEnter,
@@ -17,6 +20,7 @@ namespace Project.Tutorial
             Manual
         }
 
+        // when the objective shows up compared to the dialogue
         public enum PromptTiming
         {
             Immediately,
@@ -33,28 +37,28 @@ namespace Project.Tutorial
         }
 
         [Header("Objective")]
-        [SerializeField] private string title = "DASH";
-        [SerializeField] private string keyHint = "LSHIFT";
-        [SerializeField] private PlayerAction action = PlayerAction.Dash;
-        [SerializeField, Min(1)] private int requiredCount = 1;
-        [SerializeField] private BeginMode beginOn = BeginMode.OnZoneEnter;
-        [SerializeField] private PromptTiming showPrompt = PromptTiming.WhenBriefingStarts;
-        [SerializeField, Min(0f)] private float promptDelay = 0.3f;
+        public string title = "DASH";
+        public string keyHint = "LSHIFT";
+        public PlayerAction action = PlayerAction.Dash;
+        [Min(1)] public int requiredCount = 1;
+        public BeginMode beginOn = BeginMode.OnZoneEnter;
+        public PromptTiming showPrompt = PromptTiming.WhenBriefingStarts;
+        [Min(0f)] public float promptDelay = 0.3f;
 
         [Header("Kill Targets")]
-        [SerializeField] private List<BaseEnemy> killTargets = new List<BaseEnemy>();
-        [SerializeField] private bool holdTargetsUntilBegin;
-        [SerializeField] private bool wakeTargetsOnBegin;
-        [SerializeField] private bool beginWhenTargetHurt = true;
+        public List<BaseEnemy> killTargets = new List<BaseEnemy>();
+        public bool holdTargetsUntilBegin;
+        public bool wakeTargetsOnBegin;
+        public bool beginWhenTargetHurt = true;
 
         [Header("Dialogue")]
-        [SerializeField] private DialogueSequence briefing;
-        [SerializeField] private DialogueSequence debrief;
-        [SerializeField] private bool dialogueOncePerSession = true;
+        public DialogueSequence briefing;
+        public DialogueSequence debrief;
+        public bool dialogueOncePerSession = true;
 
         [Header("Result")]
-        [SerializeField] private TutorialGate[] gatesToOpen = new TutorialGate[0];
-        [SerializeField] private string setsFlagWhenDone;
+        public TutorialGate[] gatesToOpen = new TutorialGate[0];
+        public string setsFlagWhenDone;
         public UnityEvent onBegan;
         public UnityEvent onCompleted;
 
@@ -68,6 +72,7 @@ namespace Project.Tutorial
         private bool TracksTargets => action == PlayerAction.Kill && killTargets.Count > 0;
         private int Target => TracksTargets ? killTargets.Count : requiredCount;
 
+        // start right away if set to
         private void Start()
         {
             if (holdTargetsUntilBegin) SetTargetsDormant(true);
@@ -85,6 +90,7 @@ namespace Project.Tutorial
             WatchTargets(false);
         }
 
+        // listen for the training targets getting hit
         private void WatchTargets(bool watch)
         {
             foreach (BaseEnemy enemy in killTargets)
@@ -103,11 +109,14 @@ namespace Project.Tutorial
             if (phase == Phase.Idle) Begin();
         }
 
+        // start when the player walks in
         protected override void OnPlayerEntered()
         {
+            //Debug.Log("player entered " + name);
             if (beginOn == BeginMode.OnZoneEnter) Begin();
         }
 
+        // starts this step, plays the briefing dialogue
         public void Begin()
         {
             if (phase != Phase.Idle) return;
@@ -134,12 +143,14 @@ namespace Project.Tutorial
             ShowPrompt();
         }
 
+        // skip the step
         public void ForceComplete()
         {
             if (phase == Phase.Idle) Begin();
             if (phase != Phase.Done) Finish();
         }
 
+        // add the objective to the HUD
         private void ShowPrompt()
         {
             if (phase != Phase.Briefing) return;
@@ -149,6 +160,7 @@ namespace Project.Tutorial
             Recount();
         }
 
+        // count the action if its the one we want
         private void OnAction(PlayerAction raised, Object source)
         {
             if (raised != action || phase == Phase.Done || phase == Phase.Idle) return;
@@ -169,12 +181,21 @@ namespace Project.Tutorial
         {
             if (TracksTargets) progress = CountDeadTargets();
 
+            // done before the briefing even showed the prompt, show it so it can tick off
+            if (phase == Phase.Briefing && progress >= Target)
+            {
+                ShowPrompt();
+                return;
+            }
+
             if (row != null) ObjectiveView.Resolve().SetProgress(row, progress);
             if (phase == Phase.Active && progress >= Target) Finish();
         }
 
+        // step is done, open the gates and play the done dialogue
         private void Finish()
         {
+            //Debug.Log("finished " + name);
             phase = Phase.Done;
             ActionFeed.Raised -= OnAction;
 
@@ -185,6 +206,14 @@ namespace Project.Tutorial
             }
 
             DialogueMemory.SetFlag(setsFlagWhenDone);
+
+            // player beat the step while we were still talking, cut it and go straight to the next one
+            if (briefing != null && DialogueDirector.Instance != null && DialogueDirector.Instance.Cancel(briefing))
+            {
+                RaiseCompleted();
+                return;
+            }
+
             PlayOnce(debrief, "debrief", null, RaiseCompleted);
         }
 
@@ -193,6 +222,7 @@ namespace Project.Tutorial
             onCompleted?.Invoke();
         }
 
+        // how many targets are dead
         private int CountDeadTargets()
         {
             int dead = 0;
@@ -203,6 +233,7 @@ namespace Project.Tutorial
             return dead;
         }
 
+        // keep the targets frozen until the step starts
         private void SetTargetsDormant(bool dormant)
         {
             foreach (BaseEnemy enemy in killTargets)
@@ -211,6 +242,7 @@ namespace Project.Tutorial
             }
         }
 
+        // plays a dialogue part only once
         private void PlayOnce(DialogueSequence sequence, string part, System.Action onStarted, System.Action onDone)
         {
             string key = gameObject.scene.name + "/" + name + "/" + part;

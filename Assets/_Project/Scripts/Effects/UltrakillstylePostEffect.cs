@@ -1,5 +1,6 @@
 using UnityEngine;
 
+// retro look on the camera: low res, fewer colours, dither and vignette
 [ExecuteAlways]
 [RequireComponent(typeof(Camera))]
 [ImageEffectAllowedInSceneView]
