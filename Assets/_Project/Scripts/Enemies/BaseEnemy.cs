@@ -105,6 +105,8 @@ namespace Project.Enemies
             Agent.angularSpeed = turnSpeed;
             Agent.stoppingDistance = 0f;
 
+            bodyMat = GetComponentInChildren<Renderer>().material; // Get the material from the renderer of the enemy's child object
+
             if (bodyRenderer == null) bodyRenderer = GetComponentInChildren<SkinnedMeshRenderer>();
 
             if (bodyRenderer != null)
@@ -216,6 +218,9 @@ namespace Project.Enemies
             }
 
             OnDamaged(amount, hitPoint, hitDirection);
+
+            // Blood on material feedback
+            bodyMat.SetFloat("_HealthPercent", EnemyHealth.CurrentHealth / EnemyHealth.maxHealth);
         }
 
         // stop everything and play the death
@@ -294,6 +299,7 @@ namespace Project.Enemies
 
             Material flash = new Material(source) { name = source.name + " (Flash)" };
 
+            if (flash.HasProperty("_FlashBool")) flash.SetFloat("_FlashBool", 1f);
             if (flash.HasProperty("_BaseColor")) flash.SetColor("_BaseColor", hitFlashColor);
             if (flash.HasProperty("_Color")) flash.SetColor("_Color", hitFlashColor);
             if (flash.HasProperty("_BaseMap")) flash.SetTexture("_BaseMap", null);
