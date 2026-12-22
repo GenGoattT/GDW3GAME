@@ -95,6 +95,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Project.Combat.Health
   maxHealth: 20
+  invulnerableTime: 0
   onDied:
     m_PersistentCalls:
       m_Calls: []
@@ -123,6 +124,7 @@ MonoBehaviour:
   deathFallTime: 0.35
   corpseLifetime: 4
   repathInterval: 0.1
+  stopDistance: 2
   attackRange: 2.8
   windupTime: 0.2
   recoverTime: 0.35
@@ -144,6 +146,13 @@ MonoBehaviour:
   stunState: Stun
   speedDampTime: 0.1
   crossFadeTime: 0.08
+  lockAnimatedRoot: 1
+  alignBodyToTarget: 1
+  maxBodyCorrection: 90
+  leftShoulderBone: shoulder.L
+  rightShoulderBone: shoulder.R
+  leftHipBone: thigh.L
+  rightHipBone: thigh.R
 --- !u!114 &1603160988167980953
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -212,7 +221,7 @@ PrefabInstance:
     - target: {fileID: -230472377591328307, guid: 5de744506bc777e4bb67bb00a140f5b2, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
-      objectReference: {fileID: 2100000, guid: 316c0803aa16ed0428933e9edc4dc214, type: 2}
+      objectReference: {fileID: 2100000, guid: c53a903278b157f47a1c7e6caf1c200a, type: 2}
     - target: {fileID: 919132149155446097, guid: 5de744506bc777e4bb67bb00a140f5b2, type: 3}
       propertyPath: m_Name
       value: Model
